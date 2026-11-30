@@ -1,6 +1,7 @@
 package com.nguyen.motoparts.catalog.controller;
 
 import com.nguyen.motoparts.catalog.dto.ConditionAssessmentRequest;
+import com.nguyen.motoparts.catalog.dto.MotorbikeAdminResponse;
 import com.nguyen.motoparts.catalog.dto.MotorbikeRequest;
 import com.nguyen.motoparts.catalog.dto.ProductDetailResponse;
 import com.nguyen.motoparts.catalog.service.MotorbikeService;
@@ -16,6 +17,11 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminMotorbikeController {
 
     private final MotorbikeService motorbikeService;
+
+    @GetMapping("/{productId}")
+    public MotorbikeAdminResponse get(@PathVariable String productId) {
+        return motorbikeService.getForAdmin(productId);
+    }
 
     @PostMapping
     public ProductDetailResponse create(@Valid @RequestBody MotorbikeRequest req) {

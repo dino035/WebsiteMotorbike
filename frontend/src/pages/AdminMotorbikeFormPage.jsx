@@ -39,11 +39,14 @@ export default function AdminMotorbikeFormPage() {
 
         let ignore = false;
 
+        // Gọi endpoint quản trị chứ không phải /products/{id}: chỉ endpoint này
+        // mới trả về số khung và số máy. /products/{id} là endpoint khách cũng
+        // gọi được nên cố ý không chứa hai số đó.
         client
-            .get(`/products/${productId}`)
+            .get(`/admin/motorbikes/${productId}`)
             .then((res) => {
                 if (ignore) return;
-                const p = res.data;
+                const p = res.data.product;
                 const m = p.motorbike;
                 setForm({
                     name: p.name,
@@ -54,8 +57,8 @@ export default function AdminMotorbikeFormPage() {
                     registrationYear: String(m.registrationYear),
                     ownerCount: String(m.ownerCount),
                     accidentHistory: m.accidentHistory === null ? '' : m.accidentHistory,
-                    chassisNumber: '',
-                    engineNumber: '',
+                    chassisNumber: res.data.chassisNumber,
+                    engineNumber: res.data.engineNumber,
                     odometerAtIntake: String(m.odometerAtIntake),
                 });
                 setPhotos(p.photos);
@@ -209,13 +212,6 @@ export default function AdminMotorbikeFormPage() {
                                onChange={handleChange} required placeholder="JC47E..." />
                     </div>
                 </div>
-
-                {isEdit && (
-                    <p className="ap-hint">
-                        Vì bảo mật, API không trả về số khung và số máy. Hãy nhập lại đúng hai số
-                        trên giấy đăng ký trước khi lưu.
-                    </p>
-                )}
 
                 <div className="ap-field">
                     <label htmlFor="mb-accident">Lịch sử tai nạn *</label>

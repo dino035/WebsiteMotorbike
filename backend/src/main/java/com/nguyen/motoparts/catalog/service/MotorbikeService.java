@@ -12,10 +12,12 @@ import com.nguyen.motoparts.common.storage.PhotoStorageService;
 import com.nguyen.motoparts.order.repository.OrderItemRepository;
 import com.nguyen.motoparts.vehicle.entity.VehicleConditionAssessment;
 import com.nguyen.motoparts.vehicle.entity.VehiclePhoto;
+import com.nguyen.motoparts.catalog.dto.MotorbikeAdminResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
 
 @Service
 @RequiredArgsConstructor
@@ -55,6 +57,17 @@ public class MotorbikeService {
         requireReadyToSell(bike, req.status());
         apply(req, bike);
         return ProductDetailResponse.from(bike);
+    }
+
+    /**
+     * Chi tiết xe cho trang quản trị, kèm số khung và số máy.
+     * Form sửa xe cần hai số đó vì MotorbikeRequest bắt buộc phải có.
+     */
+    @Transactional(readOnly = true)
+    public MotorbikeAdminResponse getForAdmin(String productId) {
+        Motorbike bike = motorbikeRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy xe."));
+        return MotorbikeAdminResponse.from(bike);
     }
 
     @Transactional
