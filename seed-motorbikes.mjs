@@ -494,9 +494,8 @@ async function main() {
     }
 }
 
-// seed-photos.mjs nhập BIKES từ đây để lấy số khung, số máy — API không trả về
-// hai trường đó nhưng lệnh cập nhật xe lại bắt buộc có. Vì vậy chỉ chạy main()
-// khi file này được gọi trực tiếp, không chạy khi bị file khác nhập vào.
+// Xuất BIKES để file khác nhập vào dùng lại danh sách xe mà không chạy gì, nên
+// main() chỉ chạy khi file này được gọi trực tiếp.
 export { BIKES, prepare }
 
 const duocGoiTrucTiep = process.argv[1]

@@ -35,17 +35,13 @@
  * Thêm --them-anh nếu muốn tải thêm ảnh cho những sản phẩm đã có.
  * Thêm --giu-het-hang nếu muốn tải ảnh mà chưa bật Có sẵn.
  *
- * VÌ SAO FILE NÀY NHẬP seed-motorbikes.mjs: để bật Có sẵn cho một chiếc xe,
- * backend bắt gửi lại đầy đủ thông tin xe, trong đó có số khung và số máy. Mà
- * API đọc chi tiết sản phẩm lại KHÔNG trả về hai trường đó. Nên script lấy
- * chúng từ danh sách BIKES trong seed-motorbikes.mjs. Xe không nằm trong danh
- * sách đó (mấy xe demo nhập tay trước đây) vẫn được tải ảnh, chỉ là phải tự vào
- * tab Quản trị bật Có sẵn.
+ * Script chạy độc lập, không phụ thuộc seed-motorbikes.mjs: số khung và số máy
+ * của xe được đọc qua GET /api/admin/motorbikes/{id}. Nhờ vậy xe nhập tay ở tab
+ * Quản trị cũng được bật Có sẵn như xe do script tạo.
  */
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { extname, basename, join } from 'node:path'
-import { BIKES, prepare as chuanBiXe } from './seed-motorbikes.mjs'
 
 const API = process.env.API_URL || 'http://localhost:8080/api'
 const EMAIL = process.env.ADMIN_EMAIL
@@ -145,46 +141,62 @@ async function docKho(type, token) {
 }
 
 /**
- * Dựng phần thân của lệnh cập nhật để bật Có sẵn.
- * Phụ tùng: lấy hết từ API. Xe máy: lấy số khung, số máy từ seed-motorbikes.mjs
- * vì API không trả về chúng.
+ * Bật Có sẵn cho một sản phẩm vừa có ảnh.
+ * Trả về tên sản phẩm nếu thực sự đổi trạng thái, null nếu không cần đổi.
+ *
+ * Lệnh cập nhật bắt gửi lại toàn bộ thông tin sản phẩm, nên phải đọc trước rồi
+ * gửi lại. Phụ tùng đọc qua endpoint công khai là đủ. Xe máy phải đọc qua
+ * endpoint quản trị, vì chỉ nó mới trả về số khung và số máy — hai trường bắt
+ * buộc khi cập nhật nhưng cố ý không có trong endpoint công khai.
  */
-function thanLenhBatCoSan(loai, ct, soKhungTheoTen) {
+async function batCoSan(loai, id, token) {
     if (loai.type === 'sparepart') {
-        return {
-            name: ct.name,
-            price: ct.price,
-            status: 'AVAILABLE',
-            partType: ct.sparePart?.partType,
-            partOrigin: ct.sparePart?.partOrigin,
-        }
+        const ct = await call(`/products/${encodeURIComponent(id)}`, { token })
+        if (ct.status === 'AVAILABLE') return null
+        if (!ct.photos || ct.photos.length === 0) return null
+
+        await call(`/admin/spare-parts/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            token,
+            body: {
+                name: ct.name,
+                price: ct.price,
+                status: 'AVAILABLE',
+                partType: ct.sparePart?.partType,
+                partOrigin: ct.sparePart?.partOrigin,
+            },
+        })
+        return ct.name
     }
 
-    const m = ct.motorbike
+    const res = await call(`/admin/motorbikes/${encodeURIComponent(id)}`, { token })
+    const ct = res.product
+    const m = ct?.motorbike
     if (!m) throw new Error('Phản hồi thiếu phần thông tin xe')
+    if (ct.status === 'AVAILABLE') return null
+    if (!ct.photos || ct.photos.length === 0) return null
     if (!m.condition) {
         throw new Error('Xe chưa được chấm điểm tình trạng, backend không cho bật Có sẵn')
     }
 
-    const soMay = soKhungTheoTen.get(chuanHoa(ct.name))
-    if (!soMay) {
-        throw new Error('Không có số khung/số máy của xe này trong seed-motorbikes.mjs, '
-            + 'hãy vào tab Quản trị bật Có sẵn bằng tay')
-    }
-
-    return {
-        name: ct.name,
-        price: ct.price,
-        status: 'AVAILABLE',
-        brand: m.brand,
-        model: m.model,
-        registrationYear: m.registrationYear,
-        ownerCount: m.ownerCount,
-        accidentHistory: m.accidentHistory,
-        chassisNumber: soMay.chassisNumber,
-        engineNumber: soMay.engineNumber,
-        odometerAtIntake: m.odometerAtIntake,
-    }
+    await call(`/admin/motorbikes/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        token,
+        body: {
+            name: ct.name,
+            price: ct.price,
+            status: 'AVAILABLE',
+            brand: m.brand,
+            model: m.model,
+            registrationYear: m.registrationYear,
+            ownerCount: m.ownerCount,
+            accidentHistory: m.accidentHistory,
+            chassisNumber: res.chassisNumber,
+            engineNumber: res.engineNumber,
+            odometerAtIntake: m.odometerAtIntake,
+        },
+    })
+    return ct.name
 }
 
 async function main() {
@@ -192,12 +204,6 @@ async function main() {
         console.error('Thiếu ADMIN_EMAIL hoặc ADMIN_PASSWORD. Xem hướng dẫn ở đầu file.')
         process.exit(1)
     }
-
-    // Sinh số khung, số máy của các xe trong seed-motorbikes.mjs để tra lại sau.
-    chuanBiXe()
-    const soKhungTheoTen = new Map(
-        BIKES.map((b) => [chuanHoa(b.name), { chassisNumber: b.chassisNumber, engineNumber: b.engineNumber }]),
-    )
 
     const viec = CAC_LOAI
         .map((loai) => ({ loai, tepAnh: docThuMuc(loai.thuMuc) }))
@@ -296,18 +302,10 @@ async function main() {
             console.log(`\nChuyển sang Có sẵn (${loai.ten})...`)
             for (const id of coAnhMoi) {
                 try {
-                    const ct = await call(`/products/${encodeURIComponent(id)}`, { token })
-                    if (ct.status === 'AVAILABLE') continue
-                    if (!ct.photos || ct.photos.length === 0) continue
-
-                    const body = thanLenhBatCoSan(loai, ct, soKhungTheoTen)
-                    await call(`/admin/${loai.nhanh}/${encodeURIComponent(id)}`, {
-                        method: 'PUT',
-                        token,
-                        body,
-                    })
+                    const ten = await batCoSan(loai, id, token)
+                    if (ten === null) continue
                     daBat++
-                    console.log(`   Có sẵn: ${ct.name}`)
+                    console.log(`   Có sẵn: ${ten}`)
                 } catch (e) {
                     loi++
                     console.log(`   LỖI bật Có sẵn (${id}): ${e.message}`)
