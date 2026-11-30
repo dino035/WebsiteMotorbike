@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import AccountMenu from '../components/AccountMenu.jsx'
 import ChatWidget from '../components/ChatWidget.jsx'
 import WakeNotice from '../components/WakeNotice.jsx'
