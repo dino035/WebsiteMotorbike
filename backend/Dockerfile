@@ -26,4 +26,7 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
 # Render tự đặt biến PORT và application.yml đọc ${PORT:8080}
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+# Ứng dụng phải chạy giờ Việt Nam: code dùng LocalDateTime.now()/LocalDate.now(), còn máy chủ Render mặc định là UTC
+# (giờ đặt hàng, giờ giữ xe, ngày hẹn lắp đặt, báo cáo theo ngày sẽ lệch 7 tiếng).
+# Đặt thẳng trong lệnh chạy để biến JAVA_OPTS khai trên Render không làm mất tùy chọn này.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Duser.timezone=Asia/Ho_Chi_Minh -jar /app/app.jar"]
