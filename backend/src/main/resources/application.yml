@@ -49,6 +49,9 @@ app:
     smtp-starttls: ${MAIL_STARTTLS:true}
   cart:
     hold-minutes: ${CART_HOLD_MINUTES:30}   # thời gian tạm giữ một chiếc xe khi nằm trong giỏ
+  stock:
+    # Lần đầu có bảng nhập kho: mỗi phụ tùng đang có được ghi một phiếu "Tồn đầu kỳ" chừng này cái (0 = không ghi).
+    initial-quantity: ${INITIAL_STOCK:20}
   llm:
     # Chat AI gọi Gemini (Google AI Studio). Khóa chỉ đặt bằng biến môi trường GEMINI_API_KEY, không ghi vào code hay Git.
     # Chưa đặt khóa: chat vẫn chạy nhưng mọi câu hỏi được ghi lại là chưa trả lời được.

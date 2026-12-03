@@ -112,9 +112,12 @@ public class AdminOrderService {
             if (paid) {
                 throw new ConflictException("Đơn hàng đã thu tiền, không thể hủy.");
             }
-            stockRelease.release(order);   // trả xe về AVAILABLE, hủy lịch lắp đặt
         }
         order.setStatus(newStatus);
+        if (newStatus == OrderStatus.CANCELLED) {
+            // Phải đặt CANCELLED trước: số tồn kho phụ tùng tính từ các đơn chưa hủy nên đơn này mới được trả hàng
+            stockRelease.release(order);   // trả xe về AVAILABLE, phụ tùng có hàng lại, hủy lịch lắp đặt
+        }
         notificationService.notify(order.getAccountId(), NotificationType.ORDER_STATUS_CHANGED,
                 "Đơn hàng #" + order.getShortCode() + " đã chuyển sang trạng thái: " + newStatus.labelFor(order.getDeliveryMethod()));
         return toDetail(order, payment);

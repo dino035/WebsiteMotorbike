@@ -132,3 +132,10 @@
 .cart__checkout:hover { background: var(--c-brand); color: #fff; }
 
 .cart__hint { margin: var(--s-4) 0 0; font-size: var(--fs-sm); color: var(--c-text-2); }
+
+.cart-line__stock {
+    margin-left: var(--s-2);
+    color: var(--c-text-muted, #6b7280);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}

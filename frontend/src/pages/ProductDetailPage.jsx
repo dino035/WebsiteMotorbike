@@ -62,6 +62,9 @@ export default function ProductDetailPage() {
                                     className={product.status === 'SOLD' ? 'badge badge--sold' : 'badge badge--available'}>
                 {product.statusLabel}
               </span>
+                                {product.sparePart && product.status === 'AVAILABLE' && (
+                                    <span className="product-detail__stock">Còn {product.sparePart.stockQuantity} sản phẩm</span>
+                                )}
                             </div>
 
                             <AddToCartButton key={product.productId} product={product}/>

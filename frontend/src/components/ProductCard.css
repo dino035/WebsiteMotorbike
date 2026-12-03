@@ -70,3 +70,9 @@
 .product-card__price { font-size: var(--fs-md); font-weight: 700; color: var(--c-brand); }
 
 /* Nhãn trạng thái (.badge) khai báo trong index.css vì dùng chung với trang chi tiết. */
+
+.product-card__stock {
+    color: var(--c-text-muted, #6b7280);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}

@@ -2,7 +2,10 @@ package com.nguyen.motoparts.catalog.controller;
 
 import com.nguyen.motoparts.catalog.dto.ProductDetailResponse;
 import com.nguyen.motoparts.catalog.dto.SparePartRequest;
+import com.nguyen.motoparts.catalog.dto.StockReceiptRequest;
+import com.nguyen.motoparts.catalog.dto.StockSummaryResponse;
 import com.nguyen.motoparts.catalog.service.SparePartService;
+import com.nguyen.motoparts.catalog.service.StockService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -15,6 +18,20 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminSparePartController {
 
     private final SparePartService sparePartService;
+    private final StockService stockService;
+
+    /** Tồn hiện tại và lịch sử nhập kho của một phụ tùng. */
+    @GetMapping("/{productId}/stock")
+    public StockSummaryResponse stock(@PathVariable String productId) {
+        return stockService.summary(productId);
+    }
+
+    /** Nhập thêm hàng: ghi một phiếu nhập, trả lại tồn mới. */
+    @PostMapping("/{productId}/stock-receipts")
+    public StockSummaryResponse receive(@PathVariable String productId,
+                                        @Valid @RequestBody StockReceiptRequest req) {
+        return stockService.receive(productId, req.quantity(), req.note());
+    }
 
     @PostMapping
     public ProductDetailResponse create(@Valid @RequestBody SparePartRequest req) {

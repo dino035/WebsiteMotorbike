@@ -9,6 +9,7 @@ import com.nguyen.motoparts.catalog.entity.Motorbike;
 import com.nguyen.motoparts.catalog.entity.Product;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.ProductStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -67,6 +68,7 @@ class CartTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired ProductRepository productRepository;
+    @Autowired StockService stockService;
     @Autowired CartItemRepository cartItemRepository;
 
     // ---------------------------------------------------------------- helpers
@@ -95,7 +97,9 @@ class CartTest {
         p.setPrice(new BigDecimal(price));
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
-        return productRepository.save(p);
+        SparePart saved = productRepository.save(p);
+        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        return saved;
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder b, String token) {

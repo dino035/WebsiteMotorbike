@@ -90,8 +90,8 @@ public class VnpayOrderExpiryService {
             return false;   // khách vừa bấm thử lại: liên kết thanh toán mới còn hiệu lực
         }
 
+        order.setStatus(OrderStatus.CANCELLED);   // đặt trước khi trả hàng: tồn kho tính từ các đơn chưa hủy
         stockRelease.release(order);
-        order.setStatus(OrderStatus.CANCELLED);
         if (payment.getStatus() == PaymentStatus.PENDING) {
             payment.setStatus(PaymentStatus.FAILED);
         }

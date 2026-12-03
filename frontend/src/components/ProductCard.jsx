@@ -36,6 +36,9 @@ export default function ProductCard({ product }) {
                     <span className={isSold ? 'badge badge--sold' : 'badge badge--available'}>
                         {product.statusLabel}
                     </span>
+                    {product.stockQuantity != null && !isSold && (
+                        <span className="product-card__stock">Còn {product.stockQuantity}</span>
+                    )}
                 </div>
             </div>
         </Link>

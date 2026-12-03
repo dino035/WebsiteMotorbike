@@ -3,6 +3,7 @@ package com.nguyen.motoparts.catalog.service;
 import com.nguyen.motoparts.catalog.dto.ProductDetailResponse;
 import com.nguyen.motoparts.catalog.dto.ProductSummaryResponse;
 import com.nguyen.motoparts.catalog.entity.Product;
+import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
 import com.nguyen.motoparts.catalog.repository.ProductSpecifications;
 import com.nguyen.motoparts.common.dto.PageResponse;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Map;
 import com.nguyen.motoparts.common.exception.BadRequestException;
 
 @Service
@@ -26,6 +28,7 @@ import com.nguyen.motoparts.common.exception.BadRequestException;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final StockService stockService;
 
     public PageResponse<ProductSummaryResponse> search(String keyword, String type, ProductStatus status,
                                                        BigDecimal minPrice, BigDecimal maxPrice,
@@ -45,14 +48,18 @@ public class ProductService {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("name"));
 
-        Page<ProductSummaryResponse> result = productRepository.findAll(spec, pageable)
-                .map(ProductSummaryResponse::from);
+        Page<Product> found = productRepository.findAll(spec, pageable);
+        // Số còn bán của các phụ tùng trong trang này, hỏi một lần cho cả trang
+        Map<String, Integer> stock = stockService.availableFor(found.getContent().stream()
+                .filter(p -> p instanceof SparePart).map(Product::getProductId).toList());
+        Page<ProductSummaryResponse> result = found.map(p -> ProductSummaryResponse.from(p, stock.get(p.getProductId())));
         return PageResponse.from(result);
     }
 
     public ProductDetailResponse getDetail(String id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm: " + id));
-        return ProductDetailResponse.from(product);
+        int stock = product instanceof SparePart ? stockService.available(product.getProductId()) : 0;
+        return ProductDetailResponse.from(product, stock);
     }
 }

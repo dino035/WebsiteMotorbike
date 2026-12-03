@@ -10,7 +10,9 @@ import com.nguyen.motoparts.cart.repository.ProductLockRepository;
 import com.nguyen.motoparts.cart.repository.ShoppingCartRepository;
 import com.nguyen.motoparts.catalog.dto.ProductSummaryResponse;
 import com.nguyen.motoparts.catalog.entity.Product;
+import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.ProductStatus;
 import com.nguyen.motoparts.common.exception.BadRequestException;
 import com.nguyen.motoparts.common.exception.ConflictException;
@@ -44,17 +46,19 @@ public class ShoppingCartService {
     private final ProductRepository productRepository;
     private final ProductLockRepository productLockRepository;
     private final UserRepository userRepository;
+    private final StockService stockService;
     private final int holdMinutes;
 
     public ShoppingCartService(ShoppingCartRepository cartRepository, CartItemRepository itemRepository,
                                ProductRepository productRepository, ProductLockRepository productLockRepository,
-                               UserRepository userRepository,
+                               UserRepository userRepository, StockService stockService,
                                @Value("${app.cart.hold-minutes:30}") int holdMinutes) {
         this.cartRepository = cartRepository;
         this.itemRepository = itemRepository;
         this.productRepository = productRepository;
         this.productLockRepository = productLockRepository;
         this.userRepository = userRepository;
+        this.stockService = stockService;
         this.holdMinutes = holdMinutes;
     }
 
@@ -71,7 +75,7 @@ public class ShoppingCartService {
 
     /**
      * Thêm sản phẩm vào giỏ (tạo giỏ nếu chưa có). Xe: luôn số lượng 1, tạm giữ holdMinutes phút, thêm lại thì gia hạn.
-     * Phụ tùng: cộng dồn số lượng (tối đa 99).
+     * Phụ tùng: cộng dồn số lượng (tối đa 99 và không quá số còn trong kho; thêm vào giỏ KHÔNG giữ hàng).
      */
     @Transactional
     public CartResponse addItem(String accountId, String productId, Integer quantity) {
@@ -115,8 +119,10 @@ public class ShoppingCartService {
             if (total > MAX_QUANTITY) {
                 throw new BadRequestException("Tổng số lượng một sản phẩm trong giỏ tối đa " + MAX_QUANTITY + ".");
             }
+            requireInStock(product, total);
             existing.setQuantity(total);
         } else {
+            requireInStock(product, qty);
             addNewLine(cart, product.getProductId(), qty, now);
         }
         return buildResponse(accountId, new ArrayList<>());
@@ -130,6 +136,9 @@ public class ShoppingCartService {
         Product product = productRepository.findById(item.getProductId()).orElse(null);
         if (product != null && MOTORBIKE.equals(product.getTypeCode())) {
             throw new BadRequestException("Mỗi chiếc xe chỉ mua được 1 chiếc.");
+        }
+        if (product != null) {
+            requireInStock(product, quantity);
         }
         item.setQuantity(quantity);
         return buildResponse(accountId, new ArrayList<>());
@@ -154,6 +163,19 @@ public class ShoppingCartService {
         item.setAddedAt(now);
         cart.addItem(item);
         itemRepository.save(item);
+    }
+
+    /** Phụ tùng: số muốn có trong giỏ không được vượt số còn trong kho (chỉ kiểm tra, không giữ hàng). */
+    private void requireInStock(Product product, int wanted) {
+        if (!(product instanceof SparePart)) {
+            return;
+        }
+        int available = stockService.available(product.getProductId());
+        if (wanted > available) {
+            throw new ConflictException(available <= 0
+                    ? "Sản phẩm này đã hết hàng."
+                    : "Chỉ còn " + available + " sản phẩm trong kho.");
+        }
     }
 
     private void lockAccount(String accountId) {
@@ -187,12 +209,28 @@ public class ShoppingCartService {
                 continue;
             }
 
+            // Phụ tùng: số trong giỏ không được vượt số còn trong kho (hàng có thể đã bị đơn khác mua mất)
+            Integer stock = null;
+            if (product instanceof SparePart) {
+                stock = stockService.available(product.getProductId());
+                if (stock <= 0) {
+                    dropLine(item, notices, product);
+                    continue;
+                }
+                if (item.getQuantity() > stock) {
+                    item.setQuantity(stock);
+                    notices.add("\"" + product.getName() + "\" chỉ còn " + stock
+                            + " sản phẩm trong kho nên số lượng trong giỏ đã được giảm xuống.");
+                }
+            }
+
             BigDecimal unitPrice = product.getPrice() == null ? BigDecimal.ZERO : product.getPrice();
             BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
             lines.add(new CartLineResponse(item.getCartItemId(), product.getProductId(), product.getName(),
                     product.getTypeCode(), product.getProductType(), motorbike, unitPrice, item.getQuantity(),
                     lineTotal, ProductSummaryResponse.from(product).thumbnailUrl(),
-                    motorbike && item.getAddedAt() != null ? item.getAddedAt().plusMinutes(holdMinutes) : null));
+                    motorbike && item.getAddedAt() != null ? item.getAddedAt().plusMinutes(holdMinutes) : null,
+                    stock));
             total = total.add(lineTotal);
             itemCount += item.getQuantity();
         }
