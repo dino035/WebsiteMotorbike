@@ -62,6 +62,7 @@ public class AdminWarrantyService {
                 emails.get(w.getAccountId()))));
     }
 
+    /** Admin: chi tiết một yêu cầu bảo hành. */
     @Transactional(readOnly = true)
     public AdminWarrantyDetail detail(String requestId) {
         WarrantyRequest w = repository.findById(requestId)

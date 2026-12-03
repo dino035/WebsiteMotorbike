@@ -110,6 +110,7 @@ class WarrantyTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart() {
         SparePart p = new SparePart();
         p.setName("Phu tung war " + UUID.randomUUID().toString().substring(0, 6));
@@ -117,7 +118,7 @@ class WarrantyTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -214,10 +215,11 @@ class WarrantyTest {
                 .getResponse().getStatus());
     }
 
+    /** Chỉ sản phẩm trong đơn đã hoàn thành mới có trong danh sách bảo hành, kèm hạn (phụ tùng 6 tháng từ ngày mua). */
     @Test
     void optionsListOnlyItemsFromCompletedOrdersAndShowTheDeadline() throws Exception {
         Customer c = register();
-        placeOrder(c, newPart().getProductId());               // đơn chưa hoàn thành: không có trong danh sách
+        placeOrder(c, newPart().getProductId());
         String done = placeOrder(c, newPart().getProductId());
         complete(done);
 
@@ -228,12 +230,15 @@ class WarrantyTest {
         assertTrue(o.get("canRequest").asBoolean());
         assertFalse(o.get("expired").asBoolean());
         assertFalse(o.get("pending").asBoolean());
-        // phụ tùng: hạn 6 tháng kể từ ngày mua
         LocalDateTime purchased = LocalDateTime.parse(o.get("purchasedAt").asText());
         LocalDateTime deadline = LocalDateTime.parse(o.get("deadline").asText());
         assertEquals(purchased.plusMonths(6), deadline);
     }
 
+    /**
+     * Khách gửi yêu cầu thì Admin được báo; khách xem được danh sách và chi tiết; sản phẩm đang chờ xử lý không gửi
+     * thêm được.
+     */
     @Test
     void customerSubmitsARequestAndAdminsAreNotified() throws Exception {
         Customer c = register();
@@ -254,18 +259,17 @@ class WarrantyTest {
 
         assertEquals(before + 1, notificationRepository.findAll().stream().filter(n -> admin[1].equals(n.getAccountId())).count(),
                 "Admin nhận một thông báo yêu cầu mới");
-        // danh sách và chi tiết của chính khách
         JsonNode mine = getJson("/api/warranty-requests", c.token());
         assertEquals(1, mine.size());
         assertEquals(w.get("requestId").asText(), mine.get(0).get("requestId").asText());
         assertEquals("Dau nhot bi ro ri sau 2 tuan", getJson("/api/warranty-requests/" + w.get("requestId").asText(), c.token())
                 .get("description").asText());
-        // sản phẩm đó đang chờ xử lý nên không gửi thêm được
         JsonNode option = getJson("/api/warranty-requests/options", c.token()).get(0);
         assertTrue(option.get("pending").asBoolean());
         assertFalse(option.get("canRequest").asBoolean());
     }
 
+    /** Dữ liệu được kiểm tra và chỉ nhận đường dẫn http/https; đường dẫn trống coi như không có. */
     @Test
     void dataIsValidatedAndOnlyHttpLinksAreKept() throws Exception {
         Customer c = register();
@@ -294,7 +298,6 @@ class WarrantyTest {
         assertEquals("https://example.com/anh.jpg", read(r).get("attachmentUrl").asText());
         assertEquals("Loi", read(r).get("description").asText(), "mô tả được cắt khoảng trắng");
 
-        // đường dẫn trống thì coi như không có
         String orderId2 = placeOrder(c, newPart().getProductId());
         complete(orderId2);
         Map<String, Object> blank = request(firstOptionItem(c, orderId2), "Loi 2");
@@ -304,6 +307,7 @@ class WarrantyTest {
         assertNull(read(r).get("attachmentUrl").textValue());
     }
 
+    /** Sản phẩm của người khác hoặc mã không tồn tại trả 404; đơn chưa hoàn thành trả 409. */
     @Test
     void onlyEligibleItemsCanBeSubmitted() throws Exception {
         Customer owner = register();
@@ -312,11 +316,9 @@ class WarrantyTest {
         complete(done);
         String itemId = firstOptionItem(owner, done);
 
-        // sản phẩm của người khác và mã không tồn tại: 404
         assertEquals(404, submit(other, itemId).getResponse().getStatus());
         assertEquals(404, submit(owner, "khong-co").getResponse().getStatus());
 
-        // đơn chưa hoàn thành: 409
         String pendingOrder = placeOrder(owner, newPart().getProductId());
         String pendingItem = orderItemRepository.findByAccountAndOrderStatus(owner.accountId(), OrderStatus.PENDING)
                 .stream().filter(i -> i.getOrder().getOrderId().equals(pendingOrder)).findFirst().orElseThrow().getOrderItemId();
@@ -338,15 +340,17 @@ class WarrantyTest {
         assertEquals(0, getJson("/api/warranty-requests/options", b.token()).size());
     }
 
+    /**
+     * Hạn bảo hành: phụ tùng 6 tháng (mua 7 tháng trước là hết hạn), xe máy 24 tháng (18 tháng còn hạn, 25 tháng hết
+     * hạn).
+     */
     @Test
     void warrantyPeriodIsSixMonthsForPartsAndTwoYearsForMotorbikes() throws Exception {
         Customer c = register();
-        // phụ tùng mua 7 tháng trước: hết hạn
         String partOrder = placeOrder(c, newPart().getProductId());
         complete(partOrder);
         String partItem = firstOptionItem(c, partOrder);
         backdate(partOrder, 7);
-        // xe mua 18 tháng trước: vẫn còn hạn (24 tháng)
         String bikeOrder = placeOrder(c, newBike().getProductId());
         complete(bikeOrder);
         String bikeItem = firstOptionItem(c, bikeOrder);
@@ -367,7 +371,6 @@ class WarrantyTest {
         assertTrue(message(r).contains("hết thời hạn"));
         assertEquals(201, submit(c, bikeItem).getResponse().getStatus());
 
-        // xe mua 25 tháng trước thì hết hạn
         String oldBike = placeOrder(c, newBike().getProductId());
         complete(oldBike);
         String oldItem = firstOptionItem(c, oldBike);
@@ -402,12 +405,15 @@ class WarrantyTest {
         assertEquals(404, mvc.perform(auth(get("/api/admin/warranty-requests/khong-co"), admin)).andReturn().getResponse().getStatus());
     }
 
+    /**
+     * Admin duyệt (ghi chú không bắt buộc) hoặc từ chối (cần lý do); đã xử lý thì không đổi nữa; khách thấy kết quả và
+     * có thông báo.
+     */
     @Test
     void adminApprovesOrRejectsAndTheCustomerIsNotified() throws Exception {
         Customer c = register();
         String admin = adminToken();
 
-        // duyệt (ghi chú không bắt buộc)
         String o1 = placeOrder(c, newPart().getProductId());
         complete(o1);
         String r1 = read(submit(c, firstOptionItem(c, o1))).get("requestId").asText();
@@ -417,7 +423,6 @@ class WarrantyTest {
         assertFalse(read(r).get("canDecide").asBoolean());
         assertTrue(read(r).get("request").get("resolvedAt").asText().length() > 0);
 
-        // từ chối cần lý do
         String o2 = placeOrder(c, newPart().getProductId());
         complete(o2);
         String r2 = read(submit(c, firstOptionItem(c, o2))).get("requestId").asText();
@@ -435,12 +440,10 @@ class WarrantyTest {
         assertEquals("REJECTED", read(r).get("request").get("status").asText());
         assertEquals("Hu hong do nguoi dung", read(r).get("request").get("decisionReason").asText());
 
-        // đã xử lý rồi thì không đổi nữa
         assertEquals(409, postJson("/api/admin/warranty-requests/" + r1 + "/decide", admin, Map.of("approve", false, "note", "Doi y"))
                 .getResponse().getStatus());
         assertEquals(404, postJson("/api/admin/warranty-requests/khong-co/decide", admin, Map.of("approve", true)).getResponse().getStatus());
 
-        // khách thấy kết quả và có thông báo
         JsonNode mine = getJson("/api/warranty-requests", c.token());
         assertEquals(2, mine.size());
         List<String> contents = notificationRepository.findAll().stream()
@@ -504,6 +507,7 @@ class WarrantyTest {
         assertEquals(1, getJson("/api/warranty-requests", c.token()).size());
     }
 
+    /** Hai Admin cùng quyết định một yêu cầu: chỉ một người thành công, khách chỉ nhận một thông báo. */
     @Test
     void twoAdminsDecidingTheSameRequestAtOnceLeaveExactlyOneWinner() throws Exception {
         Customer c = register();
@@ -541,7 +545,6 @@ class WarrantyTest {
         pool.shutdown();
         assertEquals(1, ok);
         assertEquals(1, conflict);
-        // chỉ một thông báo "đã duyệt" cho khách
         long approvedNotices = notificationRepository.findAll().stream()
                 .filter(n -> c.accountId().equals(n.getAccountId()) && n.getContent().contains("đã được duyệt")).count();
         assertEquals(1, approvedNotices);

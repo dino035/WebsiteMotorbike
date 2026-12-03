@@ -32,6 +32,7 @@ public class ChatMessageService {
         this.sessionService = sessionService;
     }
 
+    /** Admin: danh sách câu hỏi của khách; statusText trống thì không lọc, giá trị lạ thì báo lỗi 400. */
     @Transactional(readOnly = true)
     public PageResponse<AdminChatQuestionRow> listQuestions(String statusText, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size);
@@ -52,6 +53,7 @@ public class ChatMessageService {
                 m.getStatus() == null ? null : m.getStatus().name(), m.getSentAt())));
     }
 
+    /** Admin: một cuộc trò chuyện cùng email của khách. */
     @Transactional(readOnly = true)
     public AdminChatSessionResponse getSession(String sessionId) {
         ChatSession session = sessions.findWithUser(sessionId)

@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth.js'
 import { apiError } from '../utils/apiError.js'
 import './LoginPage.css'
 
+/** Trang đăng nhập; đã đăng nhập thì chuyển về trang trước đó. */
 export default function LoginPage() {
     const { token, login } = useAuth()
     const navigate = useNavigate()
@@ -17,6 +18,7 @@ export default function LoginPage() {
 
     if (token) return <Navigate to={from} replace />
 
+    /** Đăng nhập rồi quay lại trang trước đó. */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')

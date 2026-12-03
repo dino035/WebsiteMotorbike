@@ -32,12 +32,14 @@ export default function AdminWarrantyPage() {
         return () => { ignore = true }
     }, [status, page, key, logout])
 
+    /** Lọc yêu cầu theo trạng thái. */
     function chooseStatus(value) {
         const next = new URLSearchParams()
         if (value) next.set('status', value)
         setParams(next)
     }
 
+    /** Chuyển trang danh sách. */
     function goToPage(p) {
         const next = new URLSearchParams(params)
         next.set('page', String(p))

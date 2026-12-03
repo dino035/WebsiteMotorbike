@@ -8,9 +8,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 /**
- * Đánh giá sản phẩm (Verified Purchase). Theo đặc tả: Association 0..* — 1 tới Product (không được bỏ);
- * WebsiteMotorbike chỉ giữ productId kiểu String, ở đây đổi thành @ManyToOne Product cho đúng đặc tả.
- * Mỗi khách chỉ đánh giá một sản phẩm một lần (ràng buộc unique, sửa hạn chế của bản JSP).
+ * Đánh giá sản phẩm đã mua (Verified Purchase). Theo đặc tả: Association 0..* — 1 tới Product (nối bằng @ManyToOne).
+ * Mỗi khách chỉ đánh giá một sản phẩm một lần (ràng buộc unique).
  */
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"account_id", "product_id"}))

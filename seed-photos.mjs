@@ -1,5 +1,7 @@
 /**
  * Tải ảnh hàng loạt cho phụ tùng VÀ xe máy, rồi tự chuyển sang tình trạng Có sẵn.
+ * Phụ tùng chỉ chuyển được khi đã có hàng trong kho (nhập ở tab Quản trị); chưa
+ * nhập thì ảnh vẫn tải lên, còn bước chuyển tình trạng báo lỗi.
  *
  * CHUẨN BỊ:
  *   Tạo hai thư mục cạnh file này, bỏ ảnh vào thư mục tương ứng:
@@ -69,7 +71,7 @@ const CAC_LOAI = [
 function chuanHoa(s) {
     return s
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')   // bỏ dấu thanh
+        .replace(/[̀-ͯ]/g, '')
         .replace(/đ/gi, 'd')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, ' ')
@@ -81,6 +83,7 @@ function boSoThuTu(s) {
     return s.replace(/\s+\d+$/, '').trim()
 }
 
+/** Gọi API (kèm token nếu có) và trả về dữ liệu JSON; máy chủ báo lỗi thì ném lỗi kèm thông báo. */
 async function call(path, { method = 'GET', token, body } = {}) {
     const res = await fetch(API + path, {
         method,
@@ -97,6 +100,7 @@ async function call(path, { method = 'GET', token, body } = {}) {
     return data
 }
 
+/** Tải một tệp ảnh lên cho sản phẩm. Không tự đặt Content-Type để fetch thêm boundary của multipart. */
 async function uploadAnh(nhanh, productId, duongDan, token) {
     const duoi = extname(duongDan).toLowerCase()
     const buf = readFileSync(duongDan)
@@ -106,7 +110,7 @@ async function uploadAnh(nhanh, productId, duongDan, token) {
 
     const res = await fetch(`${API}/admin/${nhanh}/${encodeURIComponent(productId)}/photos`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },   // KHÔNG đặt Content-Type: fetch tự thêm boundary
+        headers: { Authorization: `Bearer ${token}` },
         body: form,
     })
     const text = await res.text()
@@ -143,6 +147,8 @@ async function docKho(type, token) {
 /**
  * Bật Có sẵn cho một sản phẩm vừa có ảnh.
  * Trả về tên sản phẩm nếu thực sự đổi trạng thái, null nếu không cần đổi.
+ * Ném lỗi khi backend từ chối, ví dụ phụ tùng chưa có hàng trong kho hoặc xe
+ * chưa được chấm điểm tình trạng.
  *
  * Lệnh cập nhật bắt gửi lại toàn bộ thông tin sản phẩm, nên phải đọc trước rồi
  * gửi lại. Phụ tùng đọc qua endpoint công khai là đủ. Xe máy phải đọc qua
@@ -199,6 +205,11 @@ async function batCoSan(loai, id, token) {
     return ct.name
 }
 
+/**
+ * Đối chiếu tên tệp trong các thư mục ảnh với tên sản phẩm, tải ảnh lên rồi bật Có sẵn. Sản phẩm đã có ảnh từ trước
+ * khi chạy thì bỏ qua để không chồng ảnh trùng (trừ khi có --them-anh); trạng thái này được chụp lúc bắt đầu nên nhiều
+ * ảnh của cùng một sản phẩm trong một lần chạy vẫn lên đủ. thumbnailUrl khác rỗng nghĩa là sản phẩm đã có ảnh.
+ */
 async function main() {
     if (!EMAIL || !PASSWORD) {
         console.error('Thiếu ADMIN_EMAIL hoặc ADMIN_PASSWORD. Xem hướng dẫn ở đầu file.')
@@ -242,7 +253,6 @@ async function main() {
         const chiMuc = kho.map((p) => ({ ...p, khoa: chuanHoa(p.name) }))
         const coAnhMoi = new Set()
 
-        // thumbnailUrl khác null nghĩa là sản phẩm đã có ít nhất một ảnh.
         const daCoAnhTuTruoc = new Set(kho.filter((p) => p.thumbnailUrl).map((p) => p.productId))
         if (daCoAnhTuTruoc.size > 0 && !THEM_ANH) {
             console.log(`${daCoAnhTuTruoc.size} ${loai.ten} đã có ảnh, sẽ bỏ qua `
@@ -271,10 +281,6 @@ async function main() {
 
             const sp = khop[0]
 
-            // Sản phẩm đã có ảnh từ lần chạy trước thì bỏ qua, nếu không chạy
-            // lại script sẽ chồng thêm một bản sao của từng ảnh. daCoAnhTuTruoc
-            // chụp lại trạng thái lúc bắt đầu, nên nhiều ảnh của CÙNG một sản
-            // phẩm trong một lần chạy vẫn lên đủ.
             if (!THEM_ANH && daCoAnhTuTruoc.has(sp.productId)) {
                 boQua++
                 console.log(`đã có ảnh   ${tep}  →  ${sp.name}`)

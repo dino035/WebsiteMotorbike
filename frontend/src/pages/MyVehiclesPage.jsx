@@ -50,6 +50,7 @@ export default function MyVehiclesPage() {
         }
     }
 
+    /** Thêm một xe rồi xóa trắng biểu mẫu thêm. */
     async function add(values) {
         const ok = await run(async () => {
             const res = await client.post('/vehicle-profiles', values)
@@ -58,6 +59,7 @@ export default function MyVehiclesPage() {
         if (ok) setAddFormKey((k) => k + 1)
     }
 
+    /** Lưu hồ sơ xe đang sửa. */
     async function save(id, values) {
         const ok = await run(async () => {
             const res = await client.put(`/vehicle-profiles/${encodeURIComponent(id)}`, values)
@@ -66,6 +68,7 @@ export default function MyVehiclesPage() {
         if (ok) setEditingId(null)
     }
 
+    /** Xóa một hồ sơ xe. */
     async function remove(id) {
         const ok = await run(async () => {
             await client.delete(`/vehicle-profiles/${encodeURIComponent(id)}`)
@@ -136,8 +139,9 @@ export default function MyVehiclesPage() {
 }
 
 /**
- * Biểu mẫu thêm hoặc sửa một xe. Thêm: bắt buộc chọn đủ hãng, dòng, năm. Sửa (current): giữ xe cũ trừ khi tick "Đổi dòng xe".
- * onSubmit nhận { nickname, vehicleModelId, registrationYear }; nơi gọi lo việc gửi lên máy chủ.
+ * Biểu mẫu thêm hoặc sửa một xe. Biệt danh bắt buộc (SRS UC-15). Thêm: bắt buộc chọn đủ hãng, dòng, năm. Sửa (current):
+ * giữ xe cũ trừ khi tick "Đổi dòng xe". onSubmit nhận { nickname, vehicleModelId, registrationYear }; nơi gọi lo việc
+ * gửi lên máy chủ.
  */
 function VehicleForm({ title, submitLabel, busy, current, requireVehicle = false, onSubmit, onCancel }) {
     const [nickname, setNickname] = useState(current?.nickname ?? '')
@@ -145,8 +149,9 @@ function VehicleForm({ title, submitLabel, busy, current, requireVehicle = false
     const [picked, setPicked] = useState(null)   // { modelId, year } hoặc null khi chọn chưa đủ
 
     const needPick = requireVehicle || changeVehicle
-    const canSubmit = !busy && nickname.trim() !== '' && (!needPick || picked !== null)   // biệt danh bắt buộc (SRS UC-15)
+    const canSubmit = !busy && nickname.trim() !== '' && (!needPick || picked !== null)
 
+    /** Gửi dữ liệu biểu mẫu cho nơi gọi. */
     function submit(event) {
         event.preventDefault()
         if (!canSubmit) return

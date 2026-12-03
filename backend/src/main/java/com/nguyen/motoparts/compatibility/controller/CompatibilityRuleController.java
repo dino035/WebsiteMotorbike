@@ -19,17 +19,20 @@ public class CompatibilityRuleController {
 
     private final CompatibilityRuleService ruleService;
 
+    /** API: Admin tạo luật tương thích cho một phụ tùng theo khoảng năm của dòng xe. */
     @PostMapping
     public CreateRulesResult create(@Valid @RequestBody CreateRulesRequest req,
                                     @AuthenticationPrincipal AuthUser admin) {
         return ruleService.createRules(req, admin.accountId());
     }
 
+    /** API: các luật tương thích của một phụ tùng. */
     @GetMapping
     public List<RuleRow> list(@RequestParam String sparePartId) {
         return ruleService.listRules(sparePartId);
     }
 
+    /** API: Admin xóa một luật tương thích. */
     @DeleteMapping("/{ruleId}")
     public void delete(@PathVariable String ruleId) {
         ruleService.deleteRule(ruleId);

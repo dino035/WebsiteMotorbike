@@ -5,9 +5,10 @@ import { apiError } from '../utils/apiError.js'
 import './OrderPages.css'
 
 /**
- * VNPay đưa trình duyệt của khách quay về đây kèm các tham số vnp_* đã ký. Trang gửi nguyên chúng cho backend để
- * kiểm tra chữ ký và ghi nhận kết quả (không đòi đăng nhập: kết quả được tin nhờ chữ ký). Backend chạy lặp lại vẫn
- * đúng, nên tải lại trang hay IPN đã ghi nhận trước đó đều hiện đúng kết quả.
+ * VNPay đưa trình duyệt của khách quay về đây kèm các tham số vnp_* đã ký. Trang gửi nguyên chúng cho backend để kiểm
+ * tra chữ ký và ghi nhận kết quả (không đòi đăng nhập: kết quả được tin nhờ chữ ký). Backend chạy lặp lại vẫn đúng, nên
+ * tải lại trang hay IPN đã ghi nhận trước đó đều hiện đúng kết quả. paid cho biết lần trả tiền này đã thành công; các
+ * kết quả cần cửa hàng xử lý (đơn đã hủy, trả trùng) cũng có paid = true.
  */
 export default function VnpayReturnPage() {
     const { search } = useLocation()
@@ -53,7 +54,6 @@ export default function VnpayReturnPage() {
     }
 
     const r = result.data
-    // paid: lần trả tiền này đã thành công. Các kết quả "cần cửa hàng xử lý" (đơn đã hủy, trả trùng) cũng có paid = true.
     const needsStaff = r.outcome === 'PAID_ORDER_CANCELLED' || r.outcome === 'PAID_DUPLICATE'
     const tone = needsStaff ? 'warn' : r.paid ? 'ok' : 'fail'
     const title = needsStaff ? 'Đã nhận tiền nhưng cần cửa hàng xử lý'

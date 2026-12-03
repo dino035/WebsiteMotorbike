@@ -37,11 +37,14 @@ public class OrderStockRelease {
         this.stockService = stockService;
     }
 
-    /** Trả xe về AVAILABLE (ngoại lệ 2.1 của use case 3.21) và hủy lịch lắp đặt còn hiệu lực. */
+    /**
+     * Trả xe về AVAILABLE (ngoại lệ 2.1 của use case 3.21), mở bán lại phụ tùng vừa hết hàng và hủy lịch lắp đặt còn
+     * hiệu lực để trả chỗ trống của ngày hẹn. Khóa sản phẩm theo cùng thứ tự với lúc đặt hàng.
+     */
     public void release(Order order) {
         List<OrderItem> items = order.getItems().stream().sorted(Comparator.comparing(OrderItem::getProductId)).toList();
         for (OrderItem item : items) {
-            productLockRepository.lockById(item.getProductId());   // cùng thứ tự khóa với lúc đặt hàng
+            productLockRepository.lockById(item.getProductId());
             Product product = productRepository.findById(item.getProductId()).orElse(null);
             if (product != null && MOTORBIKE.equals(product.getTypeCode()) && product.getStatus() == ProductStatus.SOLD) {
                 product.setStatus(ProductStatus.AVAILABLE);
@@ -51,7 +54,7 @@ public class OrderStockRelease {
         }
         InstallationRequest installation = order.getInstallationRequest();
         if (installation != null && installation.getStatus() == InstallationStatus.SCHEDULED) {
-            installation.setStatus(InstallationStatus.CANCELLED);   // trả chỗ trống của ngày hẹn
+            installation.setStatus(InstallationStatus.CANCELLED);
         }
     }
 }

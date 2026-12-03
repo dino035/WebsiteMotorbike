@@ -14,6 +14,7 @@ import java.util.List;
  */
 public interface ProductLockRepository extends Repository<Product, String> {
 
+    /** Khóa dòng sản phẩm (SELECT ... FOR UPDATE) đến hết giao dịch, để các thao tác trên cùng món chạy lần lượt. */
     @Query(value = "select p.product_id from product p where p.product_id = :id for update", nativeQuery = true)
     List<String> lockById(@Param("id") String id);
 }

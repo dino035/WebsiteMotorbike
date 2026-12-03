@@ -32,12 +32,15 @@ export default function AdminInstallationsPage() {
         return () => { ignore = true }
     }, [status, logout])
 
+    /**
+     * Gửi một thao tác lên lịch lắp đặt rồi cập nhật dòng ngay; đang lọc theo "Đã đặt lịch" mà dòng đã đổi trạng thái
+     * thì dòng biến khỏi danh sách.
+     */
     async function act(row, body, afterDone) {
         setBusyId(row.requestId)
         setActionError('')
         try {
             const res = await client.post(`/admin/installations/${encodeURIComponent(row.requestId)}/action`, body)
-            // Cập nhật dòng ngay; nếu đang lọc theo "Đã đặt lịch" mà dòng đã đổi trạng thái thì dòng biến khỏi danh sách.
             setResult((r) => ({
                 ...r,
                 rows: r.rows
@@ -57,6 +60,7 @@ export default function AdminInstallationsPage() {
         if (window.confirm(`Hủy lịch lắp đặt của đơn #${row.orderShortCode}?`)) act(row, { action: 'CANCEL' })
     }
 
+    /** Đổi lịch sang ngày đã chọn. */
     function reschedule(row) {
         if (!rescheduling?.date) {
             setActionError('Vui lòng chọn ngày mới.')

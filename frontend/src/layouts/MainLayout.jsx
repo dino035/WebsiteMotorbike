@@ -7,12 +7,13 @@ import useCart from '../hooks/useCart.js'
 import useNotifications from '../hooks/useNotifications.js'
 
 /**
- * Khung chung của mọi trang. Thanh điều hướng đổi theo vai trò, giống bản JSP:
- * Admin chỉ thấy phần quản trị, không thấy giỏ hàng, đơn hàng, bảo hành, địa chỉ, xe của tôi hay so sánh xe —
- * đó là chức năng của khách hàng, Admin không dùng tới.
+ * Khung chung của mọi trang. Thanh điều hướng đổi theo vai trò, giống bản JSP: Admin chỉ thấy phần quản trị, không thấy
+ * giỏ hàng, đơn hàng, bảo hành, địa chỉ, xe của tôi hay so sánh xe — đó là chức năng của khách hàng, Admin không dùng
+ * tới. Mục "Quản trị" sáng ở mọi trang /admin.
  *
- * Các mục cá nhân gom vào nút "Tài khoản" bung xuống, nên thanh điều hướng nhiều nhất chỉ 4 mục và
- * không bao giờ tràn xuống dòng thứ hai.
+ * Các mục cá nhân gom vào nút "Tài khoản" bung xuống, nên thanh điều hướng nhiều nhất chỉ 4 mục và không bao giờ tràn
+ * xuống dòng thứ hai. Kèm dải báo máy chủ đang khởi động (thay vì để màn hình đứng im) và khung chat nổi (tự ẩn với
+ * Admin và khách chưa đăng nhập).
  */
 export default function MainLayout() {
     const { token, user, logout } = useAuth()
@@ -21,7 +22,6 @@ export default function MainLayout() {
     const { pathname } = useLocation()
 
     const isAdmin = user?.role === 'ADMIN'
-    // "Quản trị" phải sáng ở mọi trang /admin, không chỉ riêng /admin/orders
     const adminClass = pathname.startsWith('/admin') ? 'active' : undefined
 
     /*
@@ -71,14 +71,12 @@ export default function MainLayout() {
                 </nav>
             </header>
 
-            {/* Báo cho người dùng biết máy chủ đang khởi động, thay vì để màn hình đứng im */}
             <WakeNotice />
 
             <main className="content">
                 <Outlet />
             </main>
 
-            {/* Khung chat nổi: tự ẩn với admin và khách chưa đăng nhập */}
             <ChatWidget />
         </div>
     )

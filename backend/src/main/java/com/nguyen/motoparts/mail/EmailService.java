@@ -87,6 +87,10 @@ public class EmailService {
         }
     }
 
+    /**
+     * Gửi email qua Brevo API. Thông báo lỗi của Brevo chỉ nêu lý do (sai khóa, người gửi chưa xác minh...), không chứa
+     * khóa API.
+     */
     private void sendByBrevo(String to, String subject, String body) {
         try {
             ObjectNode json = mapper.createObjectNode();
@@ -107,7 +111,6 @@ public class EmailService {
                     .build();
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() / 100 != 2) {
-                // Nội dung trả về chỉ nêu lý do lỗi (sai khóa, người gửi chưa xác minh...), không chứa khóa API.
                 throw new EmailSendException("Brevo tra ve HTTP " + response.statusCode() + ": " + response.body(), null);
             }
         } catch (EmailSendException e) {

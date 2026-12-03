@@ -169,9 +169,11 @@ class VehicleProfileTest {
         assertEquals(0, list(token).size());
     }
 
+    /**
+     * SRS UC-15 (ngoại lệ 2.3): biệt danh trống hoặc quá 50 ký tự thì báo lỗi, kể cả khi sửa; đúng 50 ký tự thì được.
+     */
     @Test
     void nicknameIsRequired() throws Exception {
-        // SRS UC-15 (ngoại lệ 2.3): biệt danh trống hoặc quá 50 ký tự thì báo lỗi
         String token = register();
         VehicleModel v = vehicle(2010, 2020);
 
@@ -183,14 +185,13 @@ class VehicleProfileTest {
                 "biệt danh toàn khoảng trắng coi như trống");
         assertEquals(0, list(token).size(), "dữ liệu sai không được lưu");
 
-        // đổi biệt danh của xe đã có thành trống cũng bị chặn
         String id = create(token, "Xe đi làm", v, 2016).get("profileId").asText();
         assertEquals(400, send(put(URL + "/" + id), token, body("  ", v.getModelId(), 2016)).getResponse().getStatus());
         assertEquals("Xe đi làm", list(token).get(0).get("nickname").asText());
-        // đúng 50 ký tự thì được
         create(token, "x".repeat(50), v, 2016);
     }
 
+    /** Dữ liệu sai bị từ chối và không được lưu; hai đầu của khoảng năm là hợp lệ. */
     @Test
     void rejectsInvalidInput() throws Exception {
         String token = register();
@@ -207,7 +208,6 @@ class VehicleProfileTest {
         assertEquals(400, send(post(URL), token, body("a", v.getModelId(), 2021)).getResponse().getStatus());
 
         assertEquals(0, list(token).size(), "dữ liệu sai không được lưu");
-        // hai đầu của khoảng năm hợp lệ
         create(token, "Đầu khoảng", v, 2010);
         create(token, "Cuối khoảng", v, 2020);
     }
@@ -247,12 +247,14 @@ class VehicleProfileTest {
         assertEquals(404, mvc.perform(auth(delete(URL + "/khong-co"), token)).andReturn().getResponse().getStatus());
     }
 
+    /**
+     * Danh sách mới nhất trước. Dừng vài mili giây giữa các lần tạo vì đồng hồ Windows thô: hai lần tạo liền nhau có
+     * thể trùng thời điểm, thứ tự chỉ còn theo mã ngẫu nhiên nên test chập chờn.
+     */
     @Test
     void listsNewestFirst() throws Exception {
         String token = register();
         VehicleModel v = vehicle(2010, 2020);
-        // Dừng vài mili giây giữa các lần tạo: đồng hồ Windows thô, hai lần tạo liền nhau có thể trùng thời điểm tạo
-        // (khi trùng, thứ tự chỉ còn theo mã ngẫu nhiên nên test chập chờn).
         String first = create(token, "Một", v, 2011).get("profileId").asText();
         Thread.sleep(20);
         String second = create(token, "Hai", v, 2012).get("profileId").asText();
@@ -262,6 +264,9 @@ class VehicleProfileTest {
         assertEquals(List.of(third, second, first), ids(list(token)));
     }
 
+    /**
+     * Mỗi khách tối đa 5 hồ sơ xe (test case SB07 trong SRS); khách khác không bị ảnh hưởng, xóa bớt thì thêm lại được.
+     */
     @Test
     void limitsEachCustomerToFiveVehicles() throws Exception {
         String token = register();
@@ -273,12 +278,11 @@ class VehicleProfileTest {
                 firstId = id;
             }
         }
-        MvcResult sixth = send(post(URL), token, body("Xe 6", v.getModelId(), 2015));   // test case SB07 trong SRS
+        MvcResult sixth = send(post(URL), token, body("Xe 6", v.getModelId(), 2015));
         assertEquals(409, sixth.getResponse().getStatus());
         assertTrue(read(sixth).get("message").asText().contains("tối đa 5 hồ sơ"));
         assertEquals(5, list(token).size());
 
-        // khách khác không bị ảnh hưởng, và xóa bớt thì thêm lại được
         create(register(), "Xe", v, 2015);
         assertEquals(204, mvc.perform(auth(delete(URL + "/" + firstId), token)).andReturn().getResponse().getStatus());
         create(token, "Xe 6", v, 2015);

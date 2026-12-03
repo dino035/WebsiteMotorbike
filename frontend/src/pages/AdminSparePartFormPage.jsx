@@ -15,6 +15,7 @@ const EMPTY = {
     partOrigin: 'GENUINE',
 };
 
+/** Biểu mẫu thêm hoặc sửa phụ tùng, kèm ảnh và tồn kho. */
 export default function AdminSparePartFormPage() {
     const { productId } = useParams();
     const navigate = useNavigate();
@@ -66,11 +67,13 @@ export default function AdminSparePartFormPage() {
             .catch(() => {});
     }
 
+    /** Cập nhật ô vừa sửa trong biểu mẫu. */
     function handleChange(e) {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
     }
 
+    /** Lưu phụ tùng (thêm mới hoặc cập nhật). */
     function handleSubmit(e) {
         e.preventDefault();
         setSaving(true);

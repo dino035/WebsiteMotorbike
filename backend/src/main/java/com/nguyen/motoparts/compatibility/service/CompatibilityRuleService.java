@@ -29,28 +29,27 @@ public class CompatibilityRuleService {
     private final SparePartRepository sparePartRepository;
     private final StockService stockService;
 
+    /**
+     * Tạo luật tương thích cho mọi năm của một dòng xe trong khoảng đã chọn; năm đã có luật thì bỏ qua. Trả số luật đã
+     * tạo và số bỏ qua.
+     */
     @Transactional
     public CreateRulesResult createRules(CreateRulesRequest req, String adminAccountId) {
-        // 1. Kiểm tra khoảng năm
         if (req.yearFrom() > req.yearTo()) {
             throw new BadRequestException("Năm bắt đầu phải nhỏ hơn hoặc bằng năm kết thúc.");
         }
 
-        // 2. Tìm phụ tùng
         SparePart part = sparePartRepository.findById(req.sparePartId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phụ tùng."));
 
-        // 3. Lấy các dòng xe (mỗi năm một dòng) trong khoảng năm
         List<VehicleModel> models = vehicleModelRepository
                 .findByBrandAndModelAndYearFromBetweenOrderByYearFrom(
                         req.brand(), req.model(), req.yearFrom(), req.yearTo());
 
-        // 4. Không có dòng xe nào thì báo lỗi rõ ràng
         if (models.isEmpty()) {
             throw new BadRequestException("Không tìm thấy dòng xe này trong khoảng năm đã chọn.");
         }
 
-        // 5. Tạo luật cho từng năm, bỏ qua năm đã có luật
         int created = 0;
         int skipped = 0;
         for (VehicleModel vm : models) {
@@ -67,10 +66,10 @@ public class CompatibilityRuleService {
             created++;
         }
 
-        // 6. Trả kết quả
         return new CreateRulesResult(created, skipped);
     }
 
+    /** Các luật tương thích của một phụ tùng. */
     @Transactional(readOnly = true)
     public List<RuleRow> listRules(String sparePartId) {
         if (!sparePartRepository.existsById(sparePartId)) {
@@ -82,6 +81,7 @@ public class CompatibilityRuleService {
                 .toList();
     }
 
+    /** Xóa một luật tương thích. */
     @Transactional
     public void deleteRule(String ruleId) {
         CompatibilityRule rule = ruleRepository.findById(ruleId)
@@ -89,6 +89,7 @@ public class CompatibilityRuleService {
         ruleRepository.delete(rule);
     }
 
+    /** Các phụ tùng lắp được cho một dòng xe, kèm số còn bán. */
     @Transactional(readOnly = true)
     public List<ProductSummaryResponse> findCompatibleParts(String modelId) {
         if (!vehicleModelRepository.existsById(modelId)) {

@@ -18,6 +18,7 @@ export default function FindPartsByVehicle() {
         setError('');
     }
 
+    /** Tìm phụ tùng lắp vừa xe đã chọn. */
     function handleSearch() {
         if (!vehicle) return;
         setLoading(true);

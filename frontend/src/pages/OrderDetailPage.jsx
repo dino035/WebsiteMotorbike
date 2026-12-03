@@ -7,7 +7,10 @@ import { formatDate, formatDateTime, formatPrice } from '../utils/format.js'
 import { totalIncludesLaborFee } from '../utils/orderTotal.js'
 import './OrderPages.css'
 
-/** Chi tiết một đơn: dòng hàng (giá chụp lúc đặt), người nhận, thanh toán, lịch lắp đặt. */
+/**
+ * Chi tiết một đơn: dòng hàng (giá chụp lúc đặt), người nhận, thanh toán, lịch lắp đặt. Thời hạn trả tiền VNPay chỉ để
+ * nhắc khách nên tải không được cũng bỏ qua.
+ */
 export default function OrderDetailPage() {
     const { id } = useParams()
     const { logout } = useAuth()
@@ -21,7 +24,7 @@ export default function OrderDetailPage() {
     useEffect(() => {
         client.get('/orders/policy')
             .then((res) => setHoldMinutes(res.data.vnpayHoldMinutes))
-            .catch(() => {})   // chỉ là lời nhắc, không có cũng không sao
+            .catch(() => {})
     }, [])
 
     useEffect(() => {
@@ -39,13 +42,16 @@ export default function OrderDetailPage() {
         return () => { ignore = true }
     }, [id, logout])
 
-    /** Bắt đầu (hoặc thử lại) một lần trả tiền VNPay rồi chuyển khách sang cổng thanh toán. */
+    /**
+     * Bắt đầu (hoặc thử lại) một lần trả tiền VNPay rồi chuyển khách sang cổng thanh toán; nút vẫn khóa trong lúc
+     * chuyển trang.
+     */
     async function payOnline() {
         setBusy(true)
         setActionError('')
         try {
             const res = await client.post(`/orders/${encodeURIComponent(id)}/vnpay`)
-            window.location.assign(res.data.paymentUrl)   // nút vẫn khóa trong lúc chuyển trang
+            window.location.assign(res.data.paymentUrl)
         } catch (err) {
             if (err.response?.status === 401) { logout(); return }
             setActionError(apiError(err, 'Không mở được cổng thanh toán, vui lòng thử lại.'))

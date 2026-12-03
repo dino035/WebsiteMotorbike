@@ -33,7 +33,7 @@ Authorization: Bearer {{adminToken}}
 GET http://localhost:8080/api/admin/reports/sales?from=2025-01-01&to=2026-01-02
 Authorization: Bearer {{adminToken}}
 
-### 8. Ngày sai định dạng — ĐANG ra 500, phải là 400 sau khi Nguyên làm Việc 2
+### 8. Ngày sai định dạng — mong đợi 400 "Giá trị của tham số 'from' không hợp lệ."
 GET http://localhost:8080/api/admin/reports/sales?from=hom-nay&to=2026-11-22
 Authorization: Bearer {{adminToken}}
 

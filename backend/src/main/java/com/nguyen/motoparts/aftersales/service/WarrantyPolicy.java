@@ -14,10 +14,12 @@ public final class WarrantyPolicy {
     private WarrantyPolicy() {
     }
 
+    /** Số tháng bảo hành: xe máy và phụ tùng có thời hạn khác nhau. */
     public static int monthsFor(boolean motorbike) {
         return motorbike ? MOTORBIKE_MONTHS : SPARE_PART_MONTHS;
     }
 
+    /** Hạn bảo hành tính từ ngày mua. */
     public static LocalDateTime deadline(LocalDateTime purchasedAt, boolean motorbike) {
         return purchasedAt.plusMonths(monthsFor(motorbike));
     }

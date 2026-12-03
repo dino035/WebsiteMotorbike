@@ -25,6 +25,7 @@ public class NotificationController {
         this.service = service;
     }
 
+    /** API: thông báo của khách, phân trang. */
     @GetMapping
     public PageResponse<NotificationResponse> list(
             @AuthenticationPrincipal AuthUser user,
@@ -33,17 +34,19 @@ public class NotificationController {
         return service.listMine(user.accountId(), Math.max(page, 0), Math.min(Math.max(size, 1), 50));
     }
 
-    /** Số thông báo chưa đọc, cho chuông trên menu. */
+    /** Số thông báo chưa đọc, cho menu Tài khoản. */
     @GetMapping("/unread-count")
     public Map<String, Long> unreadCount(@AuthenticationPrincipal AuthUser user) {
         return Map.of("count", service.unreadCount(user.accountId()));
     }
 
+    /** API: đánh dấu một thông báo đã đọc. */
     @PostMapping("/{notificationId}/read")
     public NotificationResponse markRead(@AuthenticationPrincipal AuthUser user, @PathVariable String notificationId) {
         return service.markRead(user.accountId(), notificationId);
     }
 
+    /** API: đánh dấu mọi thông báo đã đọc, trả về số thông báo vừa đổi. */
     @PostMapping("/read-all")
     public Map<String, Integer> markAllRead(@AuthenticationPrincipal AuthUser user) {
         return Map.of("updated", service.markAllRead(user.accountId()));

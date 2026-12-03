@@ -66,20 +66,21 @@ class QueryParamErrorTest {
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("'minPrice'")));
     }
 
+    /** React đổ message thẳng vào DOM nên thông báo lỗi không được dội lại dữ liệu từ bên ngoài. */
     @Test
     void messageNeverEchoesTheValueTheCallerSent() throws Exception {
-        // React đổ message thẳng vào DOM: không được dội lại dữ liệu từ bên ngoài
         MvcResult r = mvc.perform(get("/api/products").param("status", "<script>alert(1)</script>"))
                 .andExpect(status().isBadRequest()).andReturn();
         String text = messageOf(r);
         assertFalse(text.contains("<script>") || text.contains("alert(1)"), "không trả lại nguyên văn giá trị gửi lên");
     }
 
+    /** Tham số hợp lệ vẫn chạy; lỗi do Spring tự phân loại giữ đúng mã (thiếu tham số bắt buộc ids là 400). */
     @Test
     void validParametersAndOtherSpringErrorsKeepTheirStatus() throws Exception {
         mvc.perform(get("/api/products").param("status", "AVAILABLE").param("page", "0"))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/products/compare"))   // thiếu tham số bắt buộc ids: Spring tự phân loại 400
+        mvc.perform(get("/api/products/compare"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/khong-co-duong-dan-nay"))
                 .andExpect(status().is4xxClientError());

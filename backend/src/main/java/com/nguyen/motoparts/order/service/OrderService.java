@@ -48,7 +48,8 @@ import java.util.stream.Collectors;
  * Đặt hàng và xem đơn của khách (SRS 3.10, 3.11, 3.12).
  *
  * Đặt hàng chạy trong MỘT giao dịch: khóa tài khoản, khóa từng dòng sản phẩm (theo thứ tự mã để hai đơn cùng lúc
- * không khóa chéo), kiểm tra lại còn bán được, tạo đơn + dòng hàng + thanh toán, chuyển xe sang SOLD, xóa giỏ.
+ * không khóa chéo), kiểm tra lại còn bán được, tạo đơn + dòng hàng + thanh toán, chuyển xe và
+ * phụ tùng vừa hết hàng sang SOLD, xóa giỏ.
  * Thứ tự khóa luôn là tài khoản, rồi sản phẩm, rồi ngày lắp đặt (giống ShoppingCartService nên không khóa chéo với giỏ).
  */
 @Service
@@ -91,6 +92,7 @@ public class OrderService {
         this.holdMinutes = holdMinutes;
     }
 
+    /** Quy tắc đặt hàng cho giao diện: phí và giới hạn lắp đặt, VNPay có dùng được không, thời hạn trả tiền. */
     public CheckoutPolicyResponse policy() {
         return new CheckoutPolicyResponse(InstallationPolicy.LABOR_FEE, InstallationPolicy.MAX_PER_DAY,
                 InstallationPolicy.MAX_DAYS_AHEAD, vnpayGateway.isConfigured(), vnpayExpiry.holdMinutes());
@@ -98,9 +100,19 @@ public class OrderService {
 
     // ---------------------------------------------------------------- đặt hàng
 
+    /**
+     * Đặt hàng từ giỏ, tất cả trong một giao dịch:
+     * 1) kiểm tra dữ liệu gửi lên (chưa chạm cơ sở dữ liệu);
+     * 2) khóa tài khoản rồi đọc giỏ, để đặt hàng và sửa giỏ cùng lúc chạy lần lượt;
+     * 3) khóa từng sản phẩm theo thứ tự mã rồi mới đọc. Xe đã hết hạn giữ mà khách khác đang giữ thì không được mua,
+     * còn mua được thì chuyển sang SOLD. Phụ tùng tính số còn bán sau khi khóa nên đơn tới trước được trước, lấy hết số
+     * cuối cùng thì chuyển sang Hết hàng;
+     * 4) lắp đặt tại cửa hàng chỉ cho đơn có phụ tùng; khóa ngày hẹn để hai đơn cùng ngày chạy lần lượt, ngày phải còn
+     * chỗ. Tổng đơn tính bằng một công thức: các dòng hàng cộng phí công của lịch còn hiệu lực;
+     * 5) tạo thanh toán (COD chờ Admin xác nhận đã thu tiền, VNPay khách bấm trả ở bước sau), xóa giỏ và gửi thông báo.
+     */
     @Transactional
     public OrderDetailResponse placeOrder(String accountId, CheckoutRequest req) {
-        // 1) Kiểm tra dữ liệu gửi lên (chưa chạm CSDL)
         String receiverName = req.receiverName().trim();
         String receiverPhone = normalizePhone(req.receiverPhone());
         DeliveryMethod delivery = req.deliveryMethod();
@@ -123,7 +135,6 @@ public class OrderService {
             InstallationPolicy.validateDate(installDate, LocalDate.now());
         }
 
-        // 2) Khóa tài khoản rồi đọc giỏ: các thao tác của một khách chạy lần lượt (đặt hàng với sửa giỏ cùng lúc)
         userRepository.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản."));
         List<CartItem> cartItems = cartItemRepository.findByCart_AccountIdOrderByAddedAtAsc(accountId);
@@ -144,18 +155,16 @@ public class OrderService {
         order.setReturnPolicyAccepted(true);
         order.setOrderDate(now);
 
-        // 3) Khóa và kiểm tra từng sản phẩm, theo thứ tự mã sản phẩm
         boolean hasSparePart = false;
         List<CartItem> ordered = cartItems.stream().sorted(Comparator.comparing(CartItem::getProductId)).toList();
         for (CartItem item : ordered) {
             productLockRepository.lockById(item.getProductId());
-            Product product = productRepository.findById(item.getProductId()).orElse(null);   // đọc sau khi khóa
+            Product product = productRepository.findById(item.getProductId()).orElse(null);
 
             if (product == null || product.getStatus() != ProductStatus.AVAILABLE) {
                 throw unavailable(product);
             }
             if (MOTORBIKE.equals(product.getTypeCode())) {
-                // Hết hạn tạm giữ mà đã có khách khác giữ xe này thì không còn quyền mua
                 if (item.getAddedAt() != null && item.getAddedAt().isBefore(cutoff)
                         && cartItemRepository.countHeldByOthers(product.getProductId(), accountId, cutoff) > 0) {
                     throw unavailable(product);
@@ -164,7 +173,6 @@ public class OrderService {
             } else {
                 hasSparePart = true;
                 if (product instanceof SparePart) {
-                    // Hàng đã khóa dòng sản phẩm: số còn bán tính ra lúc này là số thật, đơn tới trước được trước
                     int available = stockService.available(product.getProductId());
                     if (item.getQuantity() > available) {
                         throw new ConflictException(available <= 0
@@ -173,7 +181,7 @@ public class OrderService {
                                 + " sản phẩm, vui lòng giảm số lượng trong giỏ hàng.");
                     }
                     if (available - item.getQuantity() <= 0) {
-                        product.setStatus(ProductStatus.SOLD);   // lấy hết số cuối cùng thì chuyển sang Hết hàng
+                        product.setStatus(ProductStatus.SOLD);
                     }
                 }
             }
@@ -186,12 +194,11 @@ public class OrderService {
             order.addItem(line);
         }
 
-        // 4) Lắp đặt tại cửa hàng: chỉ cho đơn có phụ tùng, ngày hẹn còn chỗ; phí công cộng vào tổng đơn
         if (delivery == DeliveryMethod.INSTALL) {
             if (!hasSparePart) {
                 throw new BadRequestException("Lắp đặt tại cửa hàng chỉ áp dụng cho đơn hàng có phụ tùng.");
             }
-            installationRepository.lockDay(installDate.toEpochDay());   // hai khách cùng đặt một ngày: chạy lần lượt
+            installationRepository.lockDay(installDate.toEpochDay());
             if (installationRepository.countByPreferredDateAndStatusNot(installDate, InstallationStatus.CANCELLED)
                     >= InstallationPolicy.MAX_PER_DAY) {
                 throw new ConflictException("Ngày này đã kín lịch, vui lòng chọn ngày khác.");
@@ -204,11 +211,10 @@ public class OrderService {
             installation.setCreatedAt(now);
             order.attachInstallation(installation);
         }
-        order.recalculateTotal();   // một công thức duy nhất: các dòng hàng + phí công của lịch lắp đặt còn hiệu lực
+        order.recalculateTotal();
         BigDecimal total = order.getTotalAmount();
         orderRepository.save(order);
 
-        // 5) Thanh toán (COD: chờ Admin xác nhận đã thu tiền; VNPay: khách bấm trả tiền ở bước sau), xóa giỏ, thông báo
         Payment payment = new Payment();
         payment.setOrderId(order.getOrderId());
         payment.setMethod(req.paymentMethod());
@@ -229,6 +235,7 @@ public class OrderService {
 
     // ---------------------------------------------------------------- xem đơn của tôi
 
+    /** Đơn hàng của khách, mới nhất trước. */
     @Transactional(readOnly = true)
     public List<OrderSummaryResponse> listMine(String accountId) {
         List<Order> orders = orderRepository.findByAccountIdOrderByOrderDateDesc(accountId);
@@ -238,6 +245,7 @@ public class OrderService {
         return orders.stream().map(o -> toSummary(o, payments.get(o.getOrderId()))).toList();
     }
 
+    /** Chi tiết một đơn hàng của chính khách. */
     @Transactional(readOnly = true)
     public OrderDetailResponse getMine(String accountId, String orderId) {
         Order order = orderRepository.findByOrderIdAndAccountId(orderId, accountId)

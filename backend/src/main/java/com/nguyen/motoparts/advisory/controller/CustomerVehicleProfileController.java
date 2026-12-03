@@ -30,23 +30,27 @@ public class CustomerVehicleProfileController {
         this.service = service;
     }
 
+    /** API: danh sách hồ sơ xe của khách. */
     @GetMapping
     public List<VehicleProfileResponse> list(@AuthenticationPrincipal AuthUser user) {
         return service.listMine(user.accountId());
     }
 
+    /** API: thêm một hồ sơ xe. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public VehicleProfileResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody VehicleProfileRequest request) {
         return service.create(user.accountId(), request);
     }
 
+    /** API: sửa một hồ sơ xe. */
     @PutMapping("/{profileId}")
     public VehicleProfileResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable String profileId,
                                          @Valid @RequestBody VehicleProfileRequest request) {
         return service.update(user.accountId(), profileId, request);
     }
 
+    /** API: xóa một hồ sơ xe. */
     @DeleteMapping("/{profileId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable String profileId) {

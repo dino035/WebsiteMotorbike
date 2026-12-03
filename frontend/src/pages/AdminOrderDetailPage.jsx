@@ -31,6 +31,7 @@ export default function AdminOrderDetailPage() {
         return () => { ignore = true }
     }, [id, logout])
 
+    /** Chạy một thao tác trên đơn rồi hiện chi tiết mới nhất. */
     async function act(request, successText) {
         setBusy(true)
         setActionError('')
@@ -47,6 +48,7 @@ export default function AdminOrderDetailPage() {
         }
     }
 
+    /** Đổi trạng thái đơn; hủy đơn thì hỏi lại trước. */
     function changeStatus(next) {
         if (next.status === 'CANCELLED'
             && !window.confirm('Hủy đơn này? Xe trong đơn sẽ được trả về bán tiếp và lịch lắp đặt (nếu có) sẽ bị hủy.')) {

@@ -35,6 +35,7 @@ public class WarrantyRequestController {
         return service.options(user.accountId());
     }
 
+    /** API: khách gửi yêu cầu bảo hành. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public WarrantyRequestResponse create(@AuthenticationPrincipal AuthUser user,
@@ -42,11 +43,13 @@ public class WarrantyRequestController {
         return service.create(user.accountId(), request);
     }
 
+    /** API: các yêu cầu bảo hành của khách. */
     @GetMapping
     public List<WarrantyRequestResponse> list(@AuthenticationPrincipal AuthUser user) {
         return service.listMine(user.accountId());
     }
 
+    /** API: chi tiết một yêu cầu bảo hành của khách. */
     @GetMapping("/{requestId}")
     public WarrantyRequestResponse detail(@AuthenticationPrincipal AuthUser user, @PathVariable String requestId) {
         return service.getMine(user.accountId(), requestId);

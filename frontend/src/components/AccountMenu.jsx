@@ -3,15 +3,14 @@ import { NavLink } from 'react-router-dom'
 import './AccountMenu.css'
 
 /**
- * Nhóm các mục cá nhân vào một nút "Tài khoản" bung xuống.
- * Lý do: để thẳng hàng thì thanh điều hướng của khách có tới 11 mục, màn hình hẹp một chút là tràn xuống
- * dòng thứ hai và nhìn như vỡ. Gom lại còn 4 mục trên thanh thì không bao giờ tràn nữa.
+ * Nhóm các mục cá nhân vào một nút "Tài khoản" bung xuống; bấm ra ngoài hoặc nhấn Esc thì đóng. Lý do: để thẳng hàng
+ * thì thanh điều hướng của khách có tới 11 mục, màn hình hẹp một chút là tràn xuống dòng thứ hai và nhìn như vỡ. Gom
+ * lại còn 4 mục trên thanh thì không bao giờ tràn nữa.
  */
 export default function AccountMenu({ email, unreadCount, isAdmin, onLogout }) {
     const [open, setOpen] = useState(false)
     const boxRef = useRef(null)
 
-    // Bấm ra ngoài hoặc nhấn Esc thì đóng
     useEffect(() => {
         if (!open) return undefined
         function onPointerDown(event) {

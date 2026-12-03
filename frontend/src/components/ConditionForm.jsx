@@ -46,11 +46,13 @@ export default function ConditionForm({ productId, condition, onSaved }) {
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
 
+    /** Cập nhật ô vừa sửa trong biểu mẫu. */
     function handleChange(e) {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
     }
 
+    /** Lưu kết quả đánh giá tình trạng xe. */
     function handleSubmit(e) {
         e.preventDefault();
         setSaving(true);

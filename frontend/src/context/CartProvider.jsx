@@ -4,13 +4,13 @@ import useAuth from '../hooks/useAuth.js'
 import { CartContext } from './cart-context.js'
 
 /**
- * Giữ giỏ hàng hiện tại để thanh menu hiện số món và các trang dùng chung.
- * Mọi API giỏ hàng đều trả lại giỏ mới nhất nên mỗi thao tác chỉ cần lưu kết quả trả về.
+ * Giữ giỏ hàng hiện tại để thanh menu hiện số món và các trang dùng chung. Mọi API giỏ hàng đều trả lại giỏ mới nhất
+ * nên mỗi thao tác chỉ cần lưu kết quả trả về. Có token thì tải giỏ một lần để menu hiện đúng số món; đăng xuất hoặc
+ * đổi tài khoản thì giỏ của người trước biến mất ngay.
  */
 export default function CartProvider({ children }) {
     const { token, logout } = useAuth()
     const [stored, setStored] = useState({ token: null, cart: null })
-    // Đăng xuất (hoặc đổi tài khoản) thì giỏ của người trước biến mất ngay, không cần xóa thủ công.
     const cart = stored.token === token ? stored.cart : null
 
     const save = useCallback((data) => setStored({ token, cart: data }), [token])
@@ -41,7 +41,6 @@ export default function CartProvider({ children }) {
         [save, guard],
     )
 
-    // Có token thì tải giỏ một lần để menu hiện đúng số món.
     useEffect(() => {
         if (token) refresh().catch(() => {})
     }, [token, refresh])

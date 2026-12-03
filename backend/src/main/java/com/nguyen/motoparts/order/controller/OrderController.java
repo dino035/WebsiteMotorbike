@@ -48,11 +48,13 @@ public class OrderController {
         return service.placeOrder(user.accountId(), request);
     }
 
+    /** API: danh sách đơn hàng của khách. */
     @GetMapping
     public List<OrderSummaryResponse> list(@AuthenticationPrincipal AuthUser user) {
         return service.listMine(user.accountId());
     }
 
+    /** API: chi tiết một đơn hàng của khách. */
     @GetMapping("/{orderId}")
     public OrderDetailResponse detail(@AuthenticationPrincipal AuthUser user, @PathVariable String orderId) {
         return service.getMine(user.accountId(), orderId);

@@ -32,11 +32,13 @@ public class NotificationService {
         return repository.save(n);
     }
 
+    /** Thông báo của khách theo từng trang. */
     @Transactional(readOnly = true)
     public PageResponse<NotificationResponse> listMine(String accountId, int page, int size) {
         return PageResponse.from(repository.findMine(accountId, PageRequest.of(page, size)).map(NotificationResponse::from));
     }
 
+    /** Số thông báo chưa đọc của khách. */
     @Transactional(readOnly = true)
     public long unreadCount(String accountId) {
         return repository.countUnread(accountId);
@@ -51,6 +53,7 @@ public class NotificationService {
         return NotificationResponse.from(repository.findById(notificationId).orElseThrow());
     }
 
+    /** Đánh dấu mọi thông báo của khách là đã đọc. */
     @Transactional
     public int markAllRead(String accountId) {
         return repository.markAllRead(accountId);

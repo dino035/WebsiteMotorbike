@@ -88,14 +88,14 @@ class StockTest {
         return read(r).get("token").asText();
     }
 
-    /** Phụ tùng mới chưa nhập kho, giá 10.000, đang AVAILABLE. */
+    /** Phụ tùng mới chưa nhập kho, giá 10.000, đang AVAILABLE; có ảnh để mở bán lại được khi có hàng. */
     private SparePart newPart() {
         SparePart p = new SparePart();
         p.setName("Phu tung kho " + UUID.randomUUID().toString().substring(0, 6));
         p.setPrice(new BigDecimal("10000"));
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
-        SparePartPhoto photo = new SparePartPhoto();   // có ảnh thì mới mở bán lại được khi có hàng
+        SparePartPhoto photo = new SparePartPhoto();
         photo.setStoragePath("test/" + UUID.randomUUID() + ".jpg");
         photo.setImageUrl("http://localhost/test.jpg");
         p.addPhoto(photo);
@@ -207,6 +207,7 @@ class StockTest {
 
     // ---------------------------------------------------------------- giỏ hàng
 
+    /** Giỏ không nhận quá số còn trong kho, cả khi cộng dồn (2 + 2 > 3) lẫn khi đổi số lượng. */
     @Test
     void cartRejectsMoreThanStock() throws Exception {
         SparePart part = partWithStock(3);
@@ -217,10 +218,9 @@ class StockTest {
         assertTrue(message(tooMany).contains("3"), message(tooMany));
 
         assertEquals(200, addToCart(token, part.getProductId(), 2).getResponse().getStatus());
-        MvcResult over = addToCart(token, part.getProductId(), 2);   // 2 + 2 = 4 > 3
+        MvcResult over = addToCart(token, part.getProductId(), 2);
         assertEquals(409, over.getResponse().getStatus());
 
-        // đổi số lượng vượt kho cũng bị chặn
         JsonNode cart = read(mvc.perform(auth(get("/api/cart"), token)).andReturn());
         String lineId = cart.get("lines").get(0).get("cartItemId").asText();
         assertEquals(3, cart.get("lines").get(0).get("stockQuantity").asInt());
@@ -232,41 +232,45 @@ class StockTest {
         assertEquals(200, ok.getResponse().getStatus());
     }
 
+    /** Phụ tùng chưa nhập kho thì không thêm vào giỏ được. */
     @Test
     void cartWithNoStockIsRejected() throws Exception {
-        SparePart part = newPart();   // chưa nhập kho
+        SparePart part = newPart();
         assertEquals(409, addToCart(register(), part.getProductId(), 1).getResponse().getStatus());
     }
 
+    /**
+     * Giỏ không giữ chỗ: A bỏ 20 cái vào giỏ, B vẫn mua được 22. A mở giỏ thấy số lượng giảm còn 3 kèm thông báo, mua
+     * nốt thì hết hàng.
+     */
     @Test
     void cartDoesNotReserveStockAndShrinksWhenSomeoneElseBuys() throws Exception {
         SparePart part = partWithStock(25);
         String a = register();
         String b = register();
 
-        assertEquals(200, addToCart(a, part.getProductId(), 20).getResponse().getStatus());   // A giữ 20 trong giỏ
-        buy(b, part.getProductId(), 22);                                                       // B mua 22: được, vì giỏ không giữ chỗ
+        assertEquals(200, addToCart(a, part.getProductId(), 20).getResponse().getStatus());
+        buy(b, part.getProductId(), 22);
 
-        // A mở giỏ: còn 3 nên số lượng bị giảm xuống 3 kèm thông báo
         JsonNode cart = read(mvc.perform(auth(get("/api/cart"), a)).andReturn());
         assertEquals(3, cart.get("lines").get(0).get("quantity").asInt());
         assertEquals(3, cart.get("lines").get(0).get("stockQuantity").asInt());
         assertFalse(cart.get("notices").isEmpty());
 
-        // A mua nốt 3 cái cuối thì hết hàng
         MvcResult r = checkout(a);
         assertEquals(201, r.getResponse().getStatus());
         assertEquals(0, stockService.available(part.getProductId()));
         assertEquals("SOLD", status(part.getProductId()));
     }
 
+    /** Người khác lấy hết hàng thì dòng trong giỏ bị gỡ. */
     @Test
     void cartLineIsDroppedWhenStockRunsOut() throws Exception {
         SparePart part = partWithStock(2);
         String a = register();
         String b = register();
         assertEquals(200, addToCart(a, part.getProductId(), 1).getResponse().getStatus());
-        buy(b, part.getProductId(), 2);   // lấy hết
+        buy(b, part.getProductId(), 2);
 
         JsonNode cart = read(mvc.perform(auth(get("/api/cart"), a)).andReturn());
         assertEquals(0, cart.get("lines").size());
@@ -275,6 +279,7 @@ class StockTest {
 
     // ---------------------------------------------------------------- đặt hàng
 
+    /** Đặt hàng bị từ chối khi kho không đủ (chỉ còn 1). */
     @Test
     void orderRejectedWhenNotEnoughStock() throws Exception {
         SparePart part = partWithStock(5);
@@ -284,7 +289,7 @@ class StockTest {
         assertEquals(200, addToCart(b, part.getProductId(), 4).getResponse().getStatus());
         assertEquals(201, checkout(a).getResponse().getStatus());
 
-        MvcResult r = checkout(b);   // chỉ còn 1
+        MvcResult r = checkout(b);
         assertEquals(409, r.getResponse().getStatus());
         assertTrue(message(r).contains("1"), message(r));
         assertEquals(1, stockService.available(part.getProductId()));
@@ -371,6 +376,7 @@ class StockTest {
 
     // ---------------------------------------------------------------- Admin
 
+    /** Admin nhập kho và xem lịch sử; khách thường không gọi được. */
     @Test
     void adminReceivesStockAndSeesHistory() throws Exception {
         SparePart part = newPart();
@@ -393,14 +399,14 @@ class StockTest {
         assertEquals(1, summary.get("receipts").size());
         assertEquals("Nhập lô 1", summary.get("receipts").get(0).get("note").asText());
 
-        // khách thường không gọi được
         assertEquals(403, mvc.perform(auth(get("/api/admin/spare-parts/" + part.getProductId() + "/stock"), register())).andReturn()
                 .getResponse().getStatus());
     }
 
+    /** Phụ tùng chưa nhập kho (chưa có ảnh) thì không chuyển sang Có sẵn được. */
     @Test
     void cannotMarkAvailableWithoutStock() throws Exception {
-        SparePart part = newPart();   // chưa nhập kho, chưa có ảnh
+        SparePart part = newPart();
         Map<String, Object> body = Map.of("name", part.getName(), "price", 10000, "status", "AVAILABLE",
                 "partType", "Nhot", "partOrigin", "GENUINE");
         MvcResult r = mvc.perform(auth(put("/api/admin/spare-parts/" + part.getProductId())

@@ -141,11 +141,14 @@ class AuthSecurityTest {
     private static final String PASSWORD_72_BYTES = "ậ".repeat(24);
     private static final String PASSWORD_73_BYTES = "a" + PASSWORD_72_BYTES;
 
+    /**
+     * Giới hạn mật khẩu tính theo byte: 30 ký tự (qua được @Size) nhưng 90 byte bị chặn bằng thông báo rõ ràng, đúng 72
+     * byte vẫn hợp lệ.
+     */
     @Test
     void registerLimitsPasswordByBytesNotCharacters() throws Exception {
         assertEquals(72, PASSWORD_72_BYTES.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
 
-        // 30 ký tự (qua được @Size) nhưng 90 byte: phải bị chặn bằng thông báo rõ ràng, không phải lỗi 500
         String email = email();
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(body(email, "ậ".repeat(30))))
@@ -158,13 +161,15 @@ class AuthSecurityTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(body(email(), PASSWORD_72_BYTES)))
-                .andExpect(status().isCreated());   // đúng 72 byte vẫn hợp lệ
+                .andExpect(status().isCreated());
     }
 
+    /**
+     * Spring Security chưa vá CVE-2025-22228 (6.3.0 đến 6.3.7, đi kèm Spring Boot 3.3.4) cắt âm thầm ở 72 byte. Bản đã
+     * vá (6.3.8 trở lên) ném lỗi. Test này đỏ nếu pom lùi về Spring Boot cũ.
+     */
     @Test
     void encoderRefusesPasswordOver72BytesInsteadOfTruncatingSilently() {
-        // Spring Security chưa vá CVE-2025-22228 (6.3.0 đến 6.3.7, đi kèm Spring Boot 3.3.4) cắt âm thầm ở 72 byte.
-        // Bản đã vá (6.3.8 trở lên) ném lỗi. Test này đỏ nếu pom lùi về Spring Boot cũ.
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> passwordEncoder.encode(PASSWORD_73_BYTES));
         assertTrue(passwordEncoder.encode(PASSWORD_72_BYTES).startsWith("$2"));
@@ -202,10 +207,13 @@ class AuthSecurityTest {
                 .andExpect(jsonPath("$.role").value("CUSTOMER"));
     }
 
+    /**
+     * Đường /api/admin/** chỉ dành cho Admin. /api/admin/anything không có controller nên qua được phân quyền sẽ ra
+     * 404, bị chặn thì ra 401/403.
+     */
     @Test
     void adminRoutesAreForAdminOnly() throws Exception {
         String customer = registerAndToken(email());
-        // /api/admin/** chưa có controller: đã qua phân quyền thì sẽ ra 404, bị chặn thì ra 401/403.
         mvc.perform(get("/api/admin/anything")).andExpect(status().isUnauthorized());
         mvc.perform(bearer(get("/api/admin/anything"), customer)).andExpect(status().isForbidden());
 
@@ -215,9 +223,12 @@ class AuthSecurityTest {
         mvc.perform(bearer(get("/api/admin/anything"), adminToken)).andExpect(status().isNotFound());
     }
 
+    /**
+     * Xem sản phẩm mở cho mọi người, các đường khác phải đăng nhập. Test này không nạp phần sản phẩm nên 404 nghĩa là
+     * đã qua bảo mật, 401 nghĩa là bị chặn.
+     */
     @Test
     void publicCatalogReadsAreOpenButOthersAreNot() throws Exception {
-        // Chưa có endpoint → 404 nghĩa là đã qua bảo mật; 401 nghĩa là bị chặn.
         mvc.perform(get("/api/products")).andExpect(status().isNotFound());
         mvc.perform(get("/api/cart")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());

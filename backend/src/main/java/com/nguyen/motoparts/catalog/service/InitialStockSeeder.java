@@ -40,6 +40,7 @@ public class InitialStockSeeder implements ApplicationRunner {
         this.initialQuantity = initialQuantity;
     }
 
+    /** Chạy khi khởi động: nếu chưa có phiếu nhập nào thì ghi phiếu "Tồn đầu kỳ" cho mọi phụ tùng đang có. */
     @Override
     public void run(ApplicationArguments args) {
         if (initialQuantity <= 0) {

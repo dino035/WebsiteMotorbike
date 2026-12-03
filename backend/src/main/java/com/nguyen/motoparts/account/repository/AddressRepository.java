@@ -23,6 +23,7 @@ public interface AddressRepository extends JpaRepository<Address, String> {
 
     long countByUser_AccountId(String accountId);
 
+    /** Bỏ cờ mặc định ở mọi địa chỉ của tài khoản. Câu lệnh này xóa bộ nhớ đệm nên sau đó phải đọc lại địa chỉ. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update Address a set a.defaultAddress = false where a.user.accountId = :accountId")
     int clearDefault(@Param("accountId") String accountId);

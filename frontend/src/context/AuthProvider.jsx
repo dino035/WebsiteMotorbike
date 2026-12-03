@@ -4,6 +4,7 @@ import { AuthContext } from './auth-context.js'
 
 const USER_KEY = 'motoparts.user'
 
+/** Đọc phiên đăng nhập đã lưu trong trình duyệt. */
 function readStored() {
     try {
         const token = localStorage.getItem(TOKEN_KEY)
@@ -14,6 +15,7 @@ function readStored() {
     }
 }
 
+/** Giữ phiên đăng nhập và cung cấp login, register, logout cho cả ứng dụng. */
 export default function AuthProvider({ children }) {
     const [auth, setAuth] = useState(readStored)
 
@@ -41,6 +43,7 @@ export default function AuthProvider({ children }) {
         [startSession],
     )
 
+    /** Đăng xuất: xóa phiên đã lưu. */
     const logout = useCallback(() => {
         try {
             localStorage.removeItem(TOKEN_KEY)

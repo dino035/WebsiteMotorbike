@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 /**
  * Một lần trả tiền qua VNPay cho một đơn; một đơn có thể có nhiều lần (lỗi rồi thử lại).
  * txnRef là vnp_TxnRef gửi cho VNPay, mỗi lần một mã mới.
- * Giữ từ WebsiteMotorbike (class ngoài đặc tả, sẽ bổ sung vào class diagram).
+ * Giữ từ WebsiteMotorbike; là class bổ sung so với đặc tả.
  */
 @Entity
 @Getter

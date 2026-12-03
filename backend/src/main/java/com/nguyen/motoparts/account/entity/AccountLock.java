@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 /**
  * Tài khoản đang bị khóa (SRS 3.23): có một dòng nghĩa là bị khóa, mở khóa thì xóa dòng.
- * Giữ từ WebsiteMotorbike (class ngoài đặc tả, sẽ bổ sung vào class diagram).
+ * Giữ từ WebsiteMotorbike; là class bổ sung so với đặc tả.
  */
 @Entity
 @Getter

@@ -62,11 +62,12 @@ public class ShoppingCartService {
         this.holdMinutes = holdMinutes;
     }
 
+    /** Số phút một chiếc xe được tạm giữ trong giỏ. */
     public int getHoldMinutes() {
         return holdMinutes;
     }
 
-    /** Xem giỏ. Dòng không còn khả dụng được gỡ khỏi giỏ và ghi vào notices. */
+    /** Xem giỏ. Dòng không còn khả dụng bị gỡ, phụ tùng vượt số còn trong kho bị giảm số lượng; đều ghi vào notices. */
     @Transactional
     public CartResponse getCart(String accountId) {
         lockAccount(accountId);
@@ -74,8 +75,9 @@ public class ShoppingCartService {
     }
 
     /**
-     * Thêm sản phẩm vào giỏ (tạo giỏ nếu chưa có). Xe: luôn số lượng 1, tạm giữ holdMinutes phút, thêm lại thì gia hạn.
-     * Phụ tùng: cộng dồn số lượng (tối đa 99 và không quá số còn trong kho; thêm vào giỏ KHÔNG giữ hàng).
+     * Thêm sản phẩm vào giỏ (tạo giỏ nếu chưa có). Xe: luôn số lượng 1, tạm giữ holdMinutes phút, thêm lại thì gia hạn;
+     * khóa dòng sản phẩm rồi đọc lại để hai khách thêm cùng một xe chạy lần lượt. Phụ tùng: cộng dồn số lượng (tối đa
+     * 99 và không quá số còn trong kho; thêm vào giỏ KHÔNG giữ hàng).
      */
     @Transactional
     public CartResponse addItem(String accountId, String productId, Integer quantity) {
@@ -87,8 +89,8 @@ public class ShoppingCartService {
         boolean unique = MOTORBIKE.equals(product.getTypeCode());
 
         if (unique) {
-            productLockRepository.lockById(product.getProductId());   // hai khách cùng thêm một xe: chạy lần lượt
-            product = productRepository.findById(product.getProductId()).orElseThrow();   // đọc lại sau khi khóa
+            productLockRepository.lockById(product.getProductId());
+            product = productRepository.findById(product.getProductId()).orElseThrow();
         }
         if (product.getStatus() != ProductStatus.AVAILABLE) {
             throw new ConflictException("Sản phẩm này đã hết hàng.");
@@ -110,7 +112,7 @@ public class ShoppingCartService {
                         + holdMinutes + " phút.");
             }
             if (existing != null) {
-                existing.setAddedAt(now);   // thêm lại thì gia hạn thời gian giữ
+                existing.setAddedAt(now);
             } else {
                 addNewLine(cart, product.getProductId(), 1, now);
             }
@@ -144,11 +146,12 @@ public class ShoppingCartService {
         return buildResponse(accountId, new ArrayList<>());
     }
 
+    /** Bỏ một dòng khỏi giỏ (orphanRemoval xóa dòng) rồi trả giỏ mới. */
     @Transactional
     public CartResponse removeItem(String accountId, String cartItemId) {
         lockAccount(accountId);
         CartItem item = findOwned(accountId, cartItemId);
-        item.getCart().removeItem(item);   // orphanRemoval xóa dòng
+        item.getCart().removeItem(item);
         itemRepository.delete(item);
         itemRepository.flush();
         return buildResponse(accountId, new ArrayList<>());
@@ -188,7 +191,10 @@ public class ShoppingCartService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm trong giỏ hàng."));
     }
 
-    /** Dựng giỏ để hiển thị, gỡ các dòng không còn khả dụng (hết hàng, hoặc xe hết hạn giữ mà người khác đang giữ). */
+    /**
+     * Dựng giỏ để hiển thị: gỡ dòng không còn khả dụng (hết hàng, hoặc xe hết hạn giữ mà người khác đang giữ), giảm số
+     * lượng phụ tùng vượt số còn trong kho (hàng có thể đã bị đơn khác mua mất) và ghi vào notices.
+     */
     private CartResponse buildResponse(String accountId, List<String> notices) {
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(holdMinutes);
         List<CartLineResponse> lines = new ArrayList<>();
@@ -209,7 +215,6 @@ public class ShoppingCartService {
                 continue;
             }
 
-            // Phụ tùng: số trong giỏ không được vượt số còn trong kho (hàng có thể đã bị đơn khác mua mất)
             Integer stock = null;
             if (product instanceof SparePart) {
                 stock = stockService.available(product.getProductId());

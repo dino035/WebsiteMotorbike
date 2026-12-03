@@ -27,8 +27,9 @@ import java.util.Map;
  *   còn bán = tổng số lượng nhập (stock_receipt) - tổng số lượng trong các đơn CHƯA HỦY (order_item)
  *
  * Nhờ vậy hủy đơn tự trả hàng về kho (đơn hủy không còn được tính) và con số không thể lệch với dữ liệu gốc.
- * Mọi chỗ đổi số còn (đặt hàng, hủy đơn, nhập kho) đều chạy trong giao dịch đã khóa dòng sản phẩm,
- * nên hai người cùng mua món cuối thì chỉ một người được.
+ * Đặt hàng và hủy đơn chạy trong giao dịch đã khóa dòng sản phẩm nên hai người cùng mua món cuối thì chỉ một người được.
+ * Nhập kho chỉ cộng thêm hàng nên không khóa; nếu nhập đúng lúc món cuối đang được mua thì tình trạng có thể vẫn là
+ * Hết hàng dù kho còn, Admin chuyển lại Có sẵn bằng tay.
  *
  * Xe máy không dùng lớp này: mỗi xe một chiếc, theo trạng thái AVAILABLE / SOLD.
  */

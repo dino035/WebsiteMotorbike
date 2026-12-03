@@ -4,6 +4,7 @@ import './ProductCard.css';
 
 const priceFormat = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
+/** Thẻ sản phẩm trong danh sách: ảnh, tên, giá, trạng thái. */
 export default function ProductCard({ product }) {
     const isSold = product.status === 'SOLD';
     // Ảnh có đường dẫn nhưng tải hỏng (file đã bị xóa trên Supabase) thì trình duyệt vẽ alt text chữ to,

@@ -252,6 +252,7 @@ class ChatTest {
 
     // ------------------------------------------------------------------ gợi ý xe máy
 
+    /** Chỉ gợi ý xe còn bán đúng tiêu chí, rẻ trước; hội thoại được lưu, tải lại vẫn đủ và đúng thứ tự sản phẩm. */
     @Test
     void recommendsOnlyAvailableMatchingBikesCheapestFirst() throws Exception {
         String brand = "Brand" + unique();
@@ -274,7 +275,6 @@ class ChatTest {
         assertEquals("CUSTOMER", result.get("customerMessage").get("sender").asText());
         assertTrue(reply.get("status").isNull(), "trạng thái chỉ có ở câu hỏi của khách");
 
-        // Hội thoại được lưu, tải lại vẫn thấy đủ và có sản phẩm gợi ý đúng thứ tự
         JsonNode saved = getJson("/api/chat-sessions/" + sid, c.token()).get("messages");
         assertEquals(2, saved.size());
         assertEquals("CUSTOMER", saved.get(0).get("sender").asText());
@@ -341,6 +341,9 @@ class ChatTest {
                 names(send(c, sid, "lốp thôi").get("assistantMessage").get("products")), "lọc thêm theo loại phụ tùng");
     }
 
+    /**
+     * Đời xe ngoài khoảng năm sản xuất, hoặc dòng xe chưa có trong hệ thống, thì câu hỏi bị đánh dấu chưa trả lời được.
+     */
     @Test
     void vehicleYearOutsideProductionRangeOrUnknownVehicleIsUnanswered() throws Exception {
         String u = unique();
@@ -349,20 +352,21 @@ class ChatTest {
         Customer c = register();
         String sid = newSession(c);
 
-        llmReturns(parts("Hang" + u, "Dong" + u, 2022, null));   // ngoài khoảng năm sản xuất
+        llmReturns(parts("Hang" + u, "Dong" + u, 2022, null));
         JsonNode outOfRange = send(c, sid, "xe đời 2022");
         assertEquals("UNANSWERED", outOfRange.get("customerMessage").get("status").asText());
         assertEquals(0, outOfRange.get("assistantMessage").get("products").size());
         assertTrue(outOfRange.get("assistantMessage").get("content").asText().contains("chưa có dữ liệu về dòng xe"));
 
-        llmReturns(parts("KhongCo" + u, "XeLa", null, null));    // dòng xe chưa có trong hệ thống
+        llmReturns(parts("KhongCo" + u, "XeLa", null, null));
         assertEquals("UNANSWERED", send(c, sid, "xe lạ").get("customerMessage").get("status").asText());
     }
 
+    /** Có dòng xe nhưng chưa có luật tương thích nào thì không gợi ý sản phẩm. */
     @Test
     void vehicleWithoutAnyCompatibilityRuleGivesNoProducts() throws Exception {
         String u = unique();
-        vehicle("Hang" + u, "Dong" + u, 2010, 2015);   // có dòng xe nhưng chưa có luật nào
+        vehicle("Hang" + u, "Dong" + u, 2010, 2015);
         llmReturns(parts("Hang" + u, "Dong" + u, 2012, null));
 
         Customer c = register();
@@ -481,12 +485,16 @@ class ChatTest {
         }
     }
 
+    /**
+     * Giới hạn số câu hỏi mỗi giờ theo tài khoản (cấu hình trong test là 6); câu bị chặn không được lưu, tài khoản khác
+     * không bị ảnh hưởng.
+     */
     @Test
     void askingTooOftenIsLimitedPerAccount() throws Exception {
         llmReturns(criteriaOf(SearchCriteria.Intent.GREETING));
         Customer c = register();
         String sid = newSession(c);
-        for (int i = 0; i < 6; i++) {   // giới hạn cấu hình trong test là 6 câu mỗi giờ
+        for (int i = 0; i < 6; i++) {
             assertEquals(200, sendRaw(c, sid, "chào " + i).getResponse().getStatus());
         }
         MvcResult blocked = sendRaw(c, sid, "chào nữa");
@@ -494,7 +502,6 @@ class ChatTest {
         assertEquals(12, getJson("/api/chat-sessions/" + sid, c.token()).get("messages").size(),
                 "6 câu hỏi + 6 câu trả lời; câu bị chặn không được lưu");
 
-        // tài khoản khác không bị ảnh hưởng
         Customer other = register();
         assertEquals(200, sendRaw(other, newSession(other), "chào").getResponse().getStatus());
     }

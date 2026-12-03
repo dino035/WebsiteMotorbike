@@ -22,6 +22,7 @@ public class VnpayOrderExpiryJob {
         this.service = service;
     }
 
+    /** Tác vụ định kỳ: quét và hủy các đơn VNPay quá hạn. */
     @Scheduled(fixedDelayString = "${app.vnpay.order-check-ms:60000}",
             initialDelayString = "${app.vnpay.order-check-ms:60000}")
     public void run() {

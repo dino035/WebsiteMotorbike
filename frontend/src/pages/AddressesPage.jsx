@@ -7,6 +7,7 @@ import './AddressesPage.css'
 
 const MAX_ADDRESSES = 10   // khớp AddressService.MAX_PER_ACCOUNT ở backend
 
+/** Sổ địa chỉ của khách: xem, thêm, sửa, đặt mặc định, xóa. Token hết hạn hoặc tài khoản bị khóa thì đăng xuất. */
 export default function AddressesPage() {
     const { logout } = useAuth()
     const [addresses, setAddresses] = useState(null)
@@ -46,12 +47,14 @@ export default function AddressesPage() {
         setAdding(false)
     }
 
+    /** Lưu địa chỉ đã sửa rồi tải lại danh sách. */
     async function update(addressId, values) {
         await client.put(`/addresses/${encodeURIComponent(addressId)}`, values).catch(guard)
         await load()
         setEditingId(null)
     }
 
+    /** Chạy một thao tác trên một địa chỉ rồi tải lại danh sách. */
     async function runAction(addressId, request) {
         setBusyId(addressId)
         setActionError('')
@@ -67,6 +70,7 @@ export default function AddressesPage() {
 
     const setDefault = (a) => runAction(a.addressId, () => client.post(`/addresses/${encodeURIComponent(a.addressId)}/default`))
 
+    /** Xóa địa chỉ sau khi hỏi lại. */
     function remove(a) {
         if (!window.confirm(`Xóa địa chỉ của ${a.receiverName}?`)) return
         runAction(a.addressId, () => client.delete(`/addresses/${encodeURIComponent(a.addressId)}`))

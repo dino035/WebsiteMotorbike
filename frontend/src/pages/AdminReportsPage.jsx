@@ -37,6 +37,7 @@ export default function AdminReportsPage() {
         return () => { ignore = true }
     }, [from, to, key, logout])
 
+    /** Xem báo cáo theo khoảng ngày đã chọn. */
     function apply(event) {
         event.preventDefault()
         const next = new URLSearchParams()
@@ -45,6 +46,7 @@ export default function AdminReportsPage() {
         setParams(next)
     }
 
+    /** Bỏ khoảng ngày đã chọn. */
     function reset() {
         setFromInput('')
         setToInput('')

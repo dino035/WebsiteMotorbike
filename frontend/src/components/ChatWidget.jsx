@@ -29,6 +29,7 @@ function readY() {
     return null
 }
 
+/** Lưu độ cao của nút chat. Trình duyệt chặn localStorage thì bỏ qua. */
 function saveY(y) {
     try {
         localStorage.setItem(Y_KEY, String(y))
@@ -52,14 +53,17 @@ function clampY(y) {
     return Math.min(Math.max(y, EDGE), max)
 }
 
+/** Độ cao mặc định của nút chat: gần đáy màn hình. */
 function defaultY() {
     return viewportSize().h - FAB - 24
 }
 
 /**
- * Khung chat nổi bám lề phải, kéo lên xuống được, hiện trên mọi trang cho khách đã đăng nhập.
- * Nó nối tiếp cuộc trò chuyện gần nhất; muốn xem lại toàn bộ lịch sử thì vào trang /chat.
- * Admin không thấy khung này: tư vấn mua hàng là việc của khách.
+ * Khung chat nổi bám lề phải, kéo lên xuống được, hiện trên mọi trang cho khách đã đăng nhập. Nó nối tiếp cuộc trò
+ * chuyện gần nhất; muốn xem lại toàn bộ lịch sử thì vào trang /chat. Chỉ gọi API khi khách mở khung lần đầu, không tải
+ * sẵn ở mọi trang. Thu nhỏ cửa sổ thì nút được kéo vào lại trong màn hình, có tin mới thì cuộn xuống, nhấn Esc thì
+ * đóng. Nút nằm ở lề phải; khung canh cùng mép phải với nút, nằm trên nếu còn chỗ, không thì nằm dưới. Admin không thấy
+ * khung này: tư vấn mua hàng là việc của khách.
  */
 export default function ChatWidget() {
     const { token, user, logout } = useAuth()
@@ -82,14 +86,15 @@ export default function ChatWidget() {
     const yRef = useRef(y)            // độ cao mới nhất, dùng lúc thả chuột để lưu
     const dragRef = useRef(null)
 
+    /** Đặt độ cao mới cho nút chat, không cho ra khỏi màn hình. */
     const moveY = useCallback((next) => {
         const safe = clampY(next)
         yRef.current = safe
         setY(safe)
     }, [])
 
-    // Thu nhỏ cửa sổ thì kéo nút vào lại trong màn hình
     useEffect(() => {
+        /** Cửa sổ đổi kích thước thì tính lại vị trí nút. */
         function onResize() {
             setViewport(viewportSize())
             moveY(yRef.current)
@@ -98,11 +103,11 @@ export default function ChatWidget() {
         return () => window.removeEventListener('resize', onResize)
     }, [moveY])
 
-    // Chỉ gọi API khi khách mở khung lần đầu, không tải sẵn ở mọi trang.
     useEffect(() => {
         if (!open || loaded || !isCustomer) return undefined
         let ignore = false
 
+        /** Tải cuộc trò chuyện gần nhất và xe mặc định của khách. */
         async function load() {
             try {
                 const [sessions, profiles] = await Promise.all([
@@ -133,13 +138,11 @@ export default function ChatWidget() {
         return () => { ignore = true }
     }, [open, loaded, isCustomer, logout])
 
-    // Cuộn xuống tin mới nhất
     useEffect(() => {
         const el = logRef.current
         if (el) el.scrollTop = el.scrollHeight
     }, [messages.length, sending, open])
 
-    // Esc đóng khung
     useEffect(() => {
         if (!open) return undefined
         function onKey(e) { if (e.key === 'Escape') setOpen(false) }
@@ -149,25 +152,26 @@ export default function ChatWidget() {
 
     if (!isCustomer) return null
 
-    // ---------------------------------------------------------------- kéo thả
-
+    /** Bắt đầu kéo (chỉ nút chuột trái). */
     function startDrag(event, { toggleOnClick }) {
-        if (event.button !== 0) return          // chỉ nút chuột trái
+        if (event.button !== 0) return
         event.currentTarget.setPointerCapture(event.pointerId)
         dragRef.current = { dy: event.clientY - yRef.current, moved: false, toggleOnClick }
     }
 
+    /** Đang kéo: chưa đi đủ xa thì vẫn coi là đang bấm. */
     function onDragMove(event) {
         const drag = dragRef.current
         if (!drag) return
         const next = event.clientY - drag.dy
         if (!drag.moved) {
-            if (Math.abs(next - yRef.current) <= DRAG_SLOP) return   // chưa đủ xa: vẫn coi là đang bấm
+            if (Math.abs(next - yRef.current) <= DRAG_SLOP) return
             drag.moved = true
         }
         moveY(next)
     }
 
+    /** Thả chuột: nếu đã kéo thì lưu vị trí, nếu chỉ bấm thì mở hoặc đóng khung. */
     function endDrag() {
         const drag = dragRef.current
         dragRef.current = null
@@ -176,7 +180,6 @@ export default function ChatWidget() {
         else if (drag.toggleOnClick) setOpen((v) => !v)
     }
 
-    // Nút khóa ở lề phải; khung canh cùng mép phải với nút, nằm trên nếu còn chỗ, không thì nằm dưới.
     const fabX = Math.max(EDGE, viewport.w - FAB - RIGHT)
     const panelW = Math.min(380, viewport.w - EDGE * 2)
     const panelH = Math.min(540, viewport.h - 140)
@@ -184,8 +187,10 @@ export default function ChatWidget() {
     const above = y - GAP - panelH >= EDGE
     const top = above ? y - GAP - panelH : Math.min(y + FAB + GAP, viewport.h - panelH - EDGE)
 
-    // ---------------------------------------------------------------- gửi tin
-
+    /**
+     * Gửi câu hỏi: hiện tạm câu của khách, tạo cuộc trò chuyện nếu chưa có. Gửi lỗi thì bỏ dòng tạm và trả lại chữ để
+     * khách gửi lại.
+     */
     async function send(event) {
         event.preventDefault()
         const content = text.trim()
@@ -217,8 +222,8 @@ export default function ChatWidget() {
             setMessages([...base, res.data.customerMessage, res.data.assistantMessage])
         } catch (err) {
             if (err.response?.status === 401) { logout(); return }
-            setMessages(base)          // bỏ dòng tạm
-            setText(content)           // trả lại chữ để khách gửi lại
+            setMessages(base)
+            setText(content)
             setError(err.code === 'ECONNABORTED'
                 ? 'Trợ lý trả lời quá lâu. Mở trang Hỏi AI để xem câu trả lời nếu đã có.'
                 : apiError(err, 'Không gửi được câu hỏi.'))
@@ -227,6 +232,7 @@ export default function ChatWidget() {
         }
     }
 
+    /** Enter để gửi, Shift+Enter để xuống dòng. */
     function onKeyDown(event) {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
@@ -234,6 +240,7 @@ export default function ChatWidget() {
         }
     }
 
+    /** Bắt đầu cuộc trò chuyện mới. */
     function startNew() {
         setSessionId('')
         setMessages([])
@@ -313,6 +320,7 @@ export default function ChatWidget() {
     )
 }
 
+/** Biểu tượng bong bóng chat. */
 function ChatIcon() {
     return (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -322,6 +330,7 @@ function ChatIcon() {
     )
 }
 
+/** Biểu tượng dấu đóng. */
 function CloseIcon() {
     return (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"

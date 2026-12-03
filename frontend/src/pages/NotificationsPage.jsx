@@ -30,6 +30,7 @@ export default function NotificationsPage() {
         return () => { ignore = true }
     }, [page, logout])
 
+    /** Chạy một thao tác trên thông báo rồi cập nhật số chưa đọc. */
     async function run(action) {
         setBusy(true)
         setActionError('')
@@ -44,6 +45,7 @@ export default function NotificationsPage() {
         }
     }
 
+    /** Đánh dấu một thông báo đã đọc. */
     function markRead(id) {
         return run(async () => {
             await client.post(`/notifications/${encodeURIComponent(id)}/read`)
@@ -53,6 +55,7 @@ export default function NotificationsPage() {
         })
     }
 
+    /** Đánh dấu mọi thông báo đã đọc. */
     function markAllRead() {
         return run(async () => {
             await client.post('/notifications/read-all')

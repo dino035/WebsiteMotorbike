@@ -41,6 +41,10 @@ public class ChatProductSearch {
     @PersistenceContext
     private EntityManager em;
 
+    /**
+     * Tìm sản phẩm thật trong cửa hàng theo tiêu chí đã rút ra. Hỏi phụ tùng cho một dòng xe thì chỉ lấy phụ tùng có
+     * luật tương thích với dòng xe đó.
+     */
     @Transactional(readOnly = true)
     public Found search(SearchCriteria raw) {
         SearchCriteria c = raw.sanitized();

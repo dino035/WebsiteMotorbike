@@ -135,6 +135,7 @@ const RULES = [
 
 // ---------------------------------------------------------------- tiện ích
 
+/** Gọi API (kèm token nếu có) và trả về dữ liệu JSON; máy chủ báo lỗi thì ném lỗi kèm thông báo và mã HTTP. */
 async function call(path, { method = 'GET', token, body } = {}) {
     const res = await fetch(API + path, {
         method,
@@ -161,6 +162,11 @@ function sleep(ms) {
 
 // ---------------------------------------------------------------- chạy
 
+/**
+ * Đăng nhập Admin (lần gọi đầu có thể mất vài phút nếu máy chủ Render đang ngủ), đọc hết phụ tùng theo từng trang vì
+ * backend ép mỗi trang tối đa 50, rồi tạo luật cho từng dòng xe. Giữa hai lần gọi có nghỉ ngắn để không dồn dập vào
+ * máy chủ gói miễn phí. Với --dry chỉ in ra những gì sẽ gọi.
+ */
 async function main() {
     if (!EMAIL || !PASSWORD) {
         console.error('Thiếu ADMIN_EMAIL hoặc ADMIN_PASSWORD. Xem hướng dẫn ở đầu file.')
@@ -170,13 +176,11 @@ async function main() {
     console.log(`Máy chủ: ${API}`)
     if (DRY_RUN) console.log('CHẾ ĐỘ THỬ: không ghi gì vào cơ sở dữ liệu.\n')
 
-    // Lần gọi đầu có thể mất vài phút nếu máy chủ Render đang ngủ.
     console.log('Đang đăng nhập (máy chủ ngủ thì bước này mất vài phút)...')
     const auth = await call('/auth/login', { method: 'POST', body: { email: EMAIL, password: PASSWORD } })
     const token = auth.token
     console.log(`Đăng nhập xong: ${auth.user?.email ?? EMAIL}\n`)
 
-    // Backend ép size tối đa 50 (ProductController), nên đọc từng trang cho tới hết.
     const parts = []
     for (let pageNo = 0; ; pageNo++) {
         const page = await call(`/products?type=sparepart&size=50&page=${pageNo}`, { token })
@@ -234,7 +238,7 @@ async function main() {
                 failed++
                 console.log(`   ${brand} ${model}: LỖI — ${e.message}`)
             }
-            await sleep(120)   // đừng dội quá nhanh vào máy chủ gói miễn phí
+            await sleep(120)
         }
         console.log('')
     }

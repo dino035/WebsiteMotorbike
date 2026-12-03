@@ -1,5 +1,6 @@
 const priceFormat = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
+/** Định dạng số tiền theo kiểu Việt Nam. */
 export const formatPrice = (value) => priceFormat.format(value ?? 0)
 
 // "2026-11-10T22:30:00" -> "22:30" (giờ giữ xe hết hạn)

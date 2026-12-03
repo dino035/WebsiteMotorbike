@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * Tự hủy đơn VNPay không được trả tiền (SRS 3.10): đơn chọn VNPay mà sau {@code holdMinutes} phút vẫn chưa thanh toán thì
- * bị hủy để xe được mở bán lại (không thì xe kẹt ở trạng thái đã bán).
+ * bị hủy để trả hàng lại cho cửa hàng (không thì xe kẹt ở trạng thái đã bán, phụ tùng bị trừ tồn kho vô ích).
  *
  * Một đơn chỉ bị hủy khi đủ ba điều kiện, kiểm tra LẠI sau khi khóa dòng đơn (SELECT ... FOR UPDATE, cùng khóa với việc
  * trả tiền, đổi sang COD và Admin đổi trạng thái nên không giẫm lên nhau):
@@ -70,7 +70,11 @@ public class VnpayOrderExpiryService {
                 now.minusMinutes(holdMinutes));
     }
 
-    /** Khóa đơn, kiểm tra lại điều kiện rồi hủy. Trả true nếu đơn đã bị hủy ở lần gọi này. */
+    /**
+     * Khóa đơn, kiểm tra lại điều kiện rồi hủy. Trả true nếu đơn đã bị hủy ở lần gọi này. Không hủy khi chưa tới hạn
+     * hoặc khách vừa bấm thử lại và liên kết mới còn hiệu lực. Đặt CANCELLED trước khi trả hàng vì tồn kho tính từ các
+     * đơn chưa hủy.
+     */
     @Transactional
     public boolean expireIfStillUnpaid(String orderId, LocalDateTime now) {
         Order order = orderRepository.findForUpdate(orderId).orElse(null);
@@ -82,15 +86,15 @@ public class VnpayOrderExpiryService {
             return false;
         }
         if (order.getOrderDate().plusMinutes(holdMinutes).isAfter(now)) {
-            return false;   // chưa tới hạn
+            return false;
         }
-        List<OnlinePayment> history = attempts.findByOrderIdOrderByCreatedAtDesc(orderId);   // đọc sau khi khóa đơn
+        List<OnlinePayment> history = attempts.findByOrderIdOrderByCreatedAtDesc(orderId);
         if (!history.isEmpty()
                 && history.get(0).getCreatedAt().plusMinutes(gateway.expireMinutes() + GRACE_MINUTES).isAfter(now)) {
-            return false;   // khách vừa bấm thử lại: liên kết thanh toán mới còn hiệu lực
+            return false;
         }
 
-        order.setStatus(OrderStatus.CANCELLED);   // đặt trước khi trả hàng: tồn kho tính từ các đơn chưa hủy
+        order.setStatus(OrderStatus.CANCELLED);
         stockRelease.release(order);
         if (payment.getStatus() == PaymentStatus.PENDING) {
             payment.setStatus(PaymentStatus.FAILED);

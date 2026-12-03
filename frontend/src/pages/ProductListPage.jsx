@@ -7,6 +7,7 @@ import { apiError } from '../utils/apiError';
 const PAGE_SIZE = 12;
 const EMPTY_FILTERS = { keyword: '', type: '', status: '', minPrice: '', maxPrice: '' };
 
+/** Danh sách sản phẩm cho khách: lọc và phân trang. */
 export default function ProductListPage() {
     const [form, setForm] = useState(EMPTY_FILTERS);       // những gì đang gõ trong ô lọc
     const [filters, setFilters] = useState(EMPTY_FILTERS); // bộ lọc đã bấm "Lọc"
@@ -40,16 +41,19 @@ export default function ProductListPage() {
         };
     }, [filters, page]);
 
+    /** Chuyển sang trạng thái đang tải. */
     function startLoading() {
         setLoading(true);
         setError('');
     }
 
+    /** Cập nhật ô lọc đang gõ. */
     function handleChange(e) {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
     }
 
+    /** Áp dụng bộ lọc và về trang đầu. */
     function handleSubmit(e) {
         e.preventDefault();
         startLoading();
@@ -57,6 +61,7 @@ export default function ProductListPage() {
         setPage(0);
     }
 
+    /** Xóa bộ lọc và về trang đầu. */
     function handleReset() {
         startLoading();
         setForm(EMPTY_FILTERS);
@@ -64,6 +69,7 @@ export default function ProductListPage() {
         setPage(0);
     }
 
+    /** Chuyển trang danh sách. */
     function goToPage(newPage) {
         startLoading();
         setPage(newPage);

@@ -52,10 +52,12 @@ public class VnpayGateway {
         this.expireMinutes = expireMinutes >= 5 && expireMinutes <= 60 ? expireMinutes : 15;
     }
 
+    /** VNPay đã được cấu hình đủ mã website, khóa bí mật và địa chỉ quay về chưa. */
     public boolean isConfigured() {
         return !tmnCode.isEmpty() && !hashSecret.isEmpty() && !returnUrl.isEmpty();
     }
 
+    /** Mã website VNPay đang dùng. */
     public String tmnCode() {
         return tmnCode;
     }
@@ -72,15 +74,19 @@ public class VnpayGateway {
         return buildPaymentUrl(attempt, orderCode, ipAddress, ZonedDateTime.now(VN_ZONE).toLocalDateTime());
     }
 
+    /**
+     * Dựng liên kết thanh toán với thời điểm tạo cho trước (tách riêng để kiểm thử). Số tiền VND nhân 100, mô tả đơn
+     * viết không dấu theo khuyến nghị của VNPay.
+     */
     String buildPaymentUrl(OnlinePayment attempt, String orderCode, String ipAddress, LocalDateTime created) {
         Map<String, String> params = new HashMap<>();
         params.put("vnp_Version", "2.1.0");
         params.put("vnp_Command", "pay");
         params.put("vnp_TmnCode", tmnCode);
-        params.put("vnp_Amount", String.valueOf(toVnpAmount(attempt.getAmount())));   // số tiền VND nhân 100
+        params.put("vnp_Amount", String.valueOf(toVnpAmount(attempt.getAmount())));
         params.put("vnp_CurrCode", "VND");
         params.put("vnp_TxnRef", attempt.getTxnRef());
-        params.put("vnp_OrderInfo", "Thanh toan don hang " + orderCode);              // không dấu theo khuyến nghị của VNPay
+        params.put("vnp_OrderInfo", "Thanh toan don hang " + orderCode);
         params.put("vnp_OrderType", "other");
         params.put("vnp_Locale", "vn");
         params.put("vnp_ReturnUrl", returnUrl);

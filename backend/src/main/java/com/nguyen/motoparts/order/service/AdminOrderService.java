@@ -33,7 +33,8 @@ import java.util.stream.Collectors;
  * Admin quản lý đơn hàng (SRS 3.21): xem danh sách và chi tiết, đổi trạng thái, xác nhận đã thu tiền COD.
  *
  * Mọi thao tác ghi khóa dòng đơn (SELECT ... FOR UPDATE) trước. Hoàn thành đơn cần đã thu tiền; hủy đơn cần chưa thu tiền
- * và trả các xe trong đơn về AVAILABLE, hủy luôn lịch lắp đặt để trả chỗ trống. Sau khi lưu có thông báo cho khách.
+ * và trả hàng lại (xe về AVAILABLE, phụ tùng được cộng lại tồn kho), hủy luôn lịch lắp đặt để trả chỗ trống.
+ * Sau khi lưu có thông báo cho khách.
  */
 @Service
 public class AdminOrderService {
@@ -58,7 +59,10 @@ public class AdminOrderService {
 
     // ---------------------------------------------------------------- xem
 
-    /** Mọi đơn, mới nhất trước; statusText trống thì không lọc theo trạng thái. */
+    /**
+     * Mọi đơn, mới nhất trước; statusText trống thì không lọc theo trạng thái. Đơn nhập tay hoặc đơn cũ có thể thiếu
+     * hình thức nhận hàng.
+     */
     @Transactional(readOnly = true)
     public PageResponse<AdminOrderRow> list(String statusText, int page, int size) {
         OrderStatus status = parseStatus(statusText);
@@ -79,12 +83,13 @@ public class AdminOrderService {
             return new AdminOrderRow(o.getOrderId(), o.getShortCode(), o.getOrderDate(),
                     o.getStatus().name(), o.getStatus().labelFor(o.getDeliveryMethod()), o.getTotalAmount(),
                     emails.get(o.getAccountId()), o.getReceiverName(),
-                    o.getDeliveryMethod() == null ? null : o.getDeliveryMethod().getLabel(),   // đơn nhập tay/cũ có thể thiếu
+                    o.getDeliveryMethod() == null ? null : o.getDeliveryMethod().getLabel(),
                     p == null ? null : p.getMethod().name(), p == null ? null : p.getMethod().getLabel(),
                     p == null ? null : p.getStatus().name(), p == null ? null : p.getStatus().getLabel());
         }));
     }
 
+    /** Admin: chi tiết một đơn hàng cùng thanh toán. */
     @Transactional(readOnly = true)
     public AdminOrderDetail detail(String orderId) {
         Order order = orderRepository.findById(orderId)
@@ -94,6 +99,11 @@ public class AdminOrderService {
 
     // ---------------------------------------------------------------- ghi
 
+    /**
+     * Đổi trạng thái đơn theo đúng quy trình. Hoàn thành cần đã thu tiền; hủy cần chưa thu tiền. Khi hủy phải đặt
+     * CANCELLED trước rồi mới trả hàng (xe về AVAILABLE, phụ tùng được cộng lại tồn kho, hủy lịch lắp đặt), vì tồn kho
+     * tính từ các đơn chưa hủy. Sau đó báo cho khách.
+     */
     @Transactional
     public AdminOrderDetail changeStatus(String orderId, OrderStatus newStatus) {
         Order order = lockOrder(orderId);
@@ -115,8 +125,7 @@ public class AdminOrderService {
         }
         order.setStatus(newStatus);
         if (newStatus == OrderStatus.CANCELLED) {
-            // Phải đặt CANCELLED trước: số tồn kho phụ tùng tính từ các đơn chưa hủy nên đơn này mới được trả hàng
-            stockRelease.release(order);   // trả xe về AVAILABLE, phụ tùng có hàng lại, hủy lịch lắp đặt
+            stockRelease.release(order);
         }
         notificationService.notify(order.getAccountId(), NotificationType.ORDER_STATUS_CHANGED,
                 "Đơn hàng #" + order.getShortCode() + " đã chuyển sang trạng thái: " + newStatus.labelFor(order.getDeliveryMethod()));

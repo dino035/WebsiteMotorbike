@@ -21,6 +21,7 @@ public class AdminChatController {
         this.service = service;
     }
 
+    /** API: Admin xem các câu khách đã hỏi trợ lý, lọc theo trạng thái trả lời, phân trang. */
     @GetMapping("/questions")
     public PageResponse<AdminChatQuestionRow> questions(
             @RequestParam(name = "status", required = false) String status,
@@ -29,6 +30,7 @@ public class AdminChatController {
         return service.listQuestions(status, Math.max(page, 0), Math.min(Math.max(size, 1), 50));
     }
 
+    /** API: Admin đọc lại một cuộc trò chuyện của khách. */
     @GetMapping("/sessions/{sessionId}")
     public AdminChatSessionResponse session(@PathVariable String sessionId) {
         return service.getSession(sessionId);

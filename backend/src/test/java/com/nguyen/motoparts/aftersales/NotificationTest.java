@@ -152,12 +152,15 @@ class NotificationTest {
         assertEquals(1, unread(b));
     }
 
+    /**
+     * Phân trang giữ thứ tự mới nhất trước (thông báo "tb 0" mới nhất); size quá lớn bị chặn ở 50, page âm coi như 0.
+     */
     @Test
     void paginatesWithStableOrder() throws Exception {
         Customer c = register();
         LocalDateTime now = LocalDateTime.now();
         for (int i = 0; i < 5; i++) {
-            create(c, "tb " + i, now.minusMinutes(i));   // tb 0 mới nhất
+            create(c, "tb " + i, now.minusMinutes(i));
         }
         JsonNode p0 = getJson("/api/notifications?page=0&size=2", c.token());
         JsonNode p1 = getJson("/api/notifications?page=1&size=2", c.token());
@@ -170,11 +173,11 @@ class NotificationTest {
         assertEquals("tb 3", p1.get("items").get(1).get("content").asText());
         assertEquals(1, p2.get("items").size());
         assertEquals("tb 4", p2.get("items").get(0).get("content").asText());
-        // size quá lớn bị chặn ở 50, page âm coi như 0
         assertEquals(50, getJson("/api/notifications?size=999", c.token()).get("size").asInt());
         assertEquals(0, getJson("/api/notifications?page=-3", c.token()).get("page").asInt());
     }
 
+    /** Đánh dấu đã đọc làm giảm số chưa đọc; gọi lại không lỗi, thông báo vẫn nằm trong danh sách (chỉ đổi cờ). */
     @Test
     void markReadLowersUnreadAndIsIdempotent() throws Exception {
         Customer c = register();
@@ -187,10 +190,8 @@ class NotificationTest {
         assertTrue(read(r).get("isRead").asBoolean());
         assertEquals(1, unread(c));
 
-        // gọi lại không lỗi, số chưa đọc không đổi
         assertEquals(200, postRaw("/api/notifications/" + n1.getNotificationId() + "/read", c.token()).getResponse().getStatus());
         assertEquals(1, unread(c));
-        // thông báo vẫn nằm trong danh sách (chỉ đổi cờ)
         assertEquals(2, getJson("/api/notifications", c.token()).get("items").size());
     }
 
@@ -205,6 +206,7 @@ class NotificationTest {
         assertEquals(404, postRaw("/api/notifications/khong-co-id/read", a.token()).getResponse().getStatus());
     }
 
+    /** Đánh dấu tất cả chỉ đụng tới tài khoản của mình; gọi lại thì không còn gì để đánh dấu. */
     @Test
     void markAllReadOnlyAffectsOwnAccount() throws Exception {
         Customer a = register();
@@ -220,7 +222,6 @@ class NotificationTest {
         assertEquals(0, unread(a));
         assertEquals(1, unread(b), "thông báo của B không bị đụng");
 
-        // gọi lại: không còn gì để đánh dấu
         assertEquals(0, read(postRaw("/api/notifications/read-all", a.token())).get("updated").asInt());
     }
 }

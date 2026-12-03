@@ -5,7 +5,10 @@ import useCart from '../hooks/useCart.js'
 import { apiError } from '../utils/apiError.js'
 import './AddToCartButton.css'
 
-/** Nút "Thêm vào giỏ" cho trang chi tiết. Xe máy chỉ 1 chiếc; phụ tùng chọn được số lượng. */
+/**
+ * Nút "Thêm vào giỏ" cho trang chi tiết. Xe máy chỉ 1 chiếc; phụ tùng chọn được số lượng, tối đa 99 và không quá số còn
+ * trong kho.
+ */
 export default function AddToCartButton({ product }) {
     const { token } = useAuth()
     const { add } = useCart()
@@ -18,9 +21,9 @@ export default function AddToCartButton({ product }) {
 
     const available = product.status === 'AVAILABLE'
     const isMotorbike = Boolean(product.motorbike)
-    // Phụ tùng: tối đa 99 và không quá số còn trong kho
     const maxQuantity = isMotorbike ? 1 : Math.max(1, Math.min(99, product.sparePart?.stockQuantity ?? 99))
 
+    /** Thêm sản phẩm vào giỏ; chưa đăng nhập thì chuyển sang trang đăng nhập rồi quay lại. */
     async function handleAdd() {
         if (!token) {
             navigate('/login', { state: { from: location.pathname } })
@@ -38,6 +41,7 @@ export default function AddToCartButton({ product }) {
         }
     }
 
+    /** Nhận số lượng khách nhập, ép về khoảng từ 1 đến số tối đa. */
     function changeQuantity(value) {
         const n = Number.parseInt(value, 10)
         setQuantity(Number.isNaN(n) ? 1 : Math.min(maxQuantity, Math.max(1, n)))

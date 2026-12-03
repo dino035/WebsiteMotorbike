@@ -48,6 +48,7 @@ export default function CheckoutPage() {
     return <CheckoutForm cart={cart} addresses={extra.addresses} policy={extra.policy} />
 }
 
+/** Biểu mẫu đặt hàng: hình thức nhận, người nhận, địa chỉ, ngày lắp đặt, thanh toán. */
 function CheckoutForm({ cart, addresses, policy }) {
     const { refresh } = useCart()
     const navigate = useNavigate()
@@ -68,15 +69,21 @@ function CheckoutForm({ cart, addresses, policy }) {
     const labor = deliveryMethod === 'INSTALL' ? policy.laborFee : 0
     const total = cart.total + labor
 
+    /** Chọn địa chỉ trong sổ thì điền sẵn người nhận (vẫn sửa được). */
     function chooseAddress(value) {
         setAddressChoice(value)
         const a = addresses.find((x) => x.addressId === value)
-        if (a) {   // chọn địa chỉ trong sổ thì điền sẵn người nhận (vẫn sửa được)
+        if (a) {
             setReceiverName(a.receiverName)
             setReceiverPhone(a.receiverPhone)
         }
     }
 
+    /**
+     * Kiểm tra rồi gửi đơn. Đặt xong thì cập nhật số món trên menu. Chọn VNPay thì chuyển sang cổng thanh toán (nút vẫn
+     * khóa trong lúc chuyển trang); không lấy được liên kết thì đưa khách tới đơn để thử lại hoặc chuyển sang COD. Gặp
+     * lỗi 409 (giỏ có thể đã đổi) thì tải lại giỏ.
+     */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
@@ -106,15 +113,14 @@ function CheckoutForm({ cart, addresses, policy }) {
                 returnPolicyAccepted: accepted,
                 installDate: deliveryMethod === 'INSTALL' ? installDate : null,
             })
-            refresh().catch(() => {})   // giỏ đã trống: cập nhật số món trên menu
+            refresh().catch(() => {})
             const orderId = res.data.orderId
             if (paymentMethod === 'VNPAY') {
                 try {
                     const link = await client.post(`/orders/${encodeURIComponent(orderId)}/vnpay`)
-                    window.location.assign(link.data.paymentUrl)   // sang cổng VNPay; nút vẫn khóa trong lúc chuyển trang
+                    window.location.assign(link.data.paymentUrl)
                     return
                 } catch (payErr) {
-                    // Đơn đã được tạo: đưa khách tới đơn để bấm thanh toán lại hoặc chuyển sang COD
                     navigate(`/orders/${orderId}`, { replace: true, state: {
                         placed: true,
                         payError: apiError(payErr, 'Không mở được cổng thanh toán VNPay, bạn có thể thử lại bên dưới.'),
@@ -126,7 +132,7 @@ function CheckoutForm({ cart, addresses, policy }) {
         } catch (err) {
             setError(apiError(err, 'Không đặt hàng được, vui lòng thử lại.'))
             setSubmitting(false)
-            if (err.response?.status === 409) refresh().catch(() => {})   // giỏ có thể đã đổi: tải lại cho đúng
+            if (err.response?.status === 409) refresh().catch(() => {})
         }
     }
 

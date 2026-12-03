@@ -113,6 +113,7 @@ class VnpayPaymentTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart(String price) {
         SparePart p = new SparePart();
         p.setName("Phu tung vnp " + UUID.randomUUID().toString().substring(0, 6));
@@ -120,7 +121,7 @@ class VnpayPaymentTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -247,17 +248,19 @@ class VnpayPaymentTest {
         return sign(p);
     }
 
+    /** Ký thông báo giả lập: ký trên các tham số còn lại, không kèm chữ ký cũ. */
     private static Map<String, String> sign(Map<String, String> p) {
         Map<String, String> signed = new HashMap<>(p);
-        signed.remove("vnp_SecureHash");   // ký trên các tham số còn lại, không kèm chữ ký cũ
+        signed.remove("vnp_SecureHash");
         signed.put("vnp_SecureHash", hmac(signedData(signed)));
         return signed;
     }
 
+    /** Gọi đường nhận kết quả không kèm token, vì VNPay và trình duyệt vừa quay về không đăng nhập được. */
     private MvcResult send(String path, Map<String, String> params) throws Exception {
         MockHttpServletRequestBuilder b = get(path);
         params.forEach(b::param);
-        return mvc.perform(b).andReturn();   // không kèm token: VNPay và trình duyệt vừa quay về không đăng nhập được
+        return mvc.perform(b).andReturn();
     }
 
     private JsonNode paymentReturn(Map<String, String> params) throws Exception {
@@ -332,6 +335,10 @@ class VnpayPaymentTest {
                 "người khác thử mà không có giao dịch nào được tạo");
     }
 
+    /**
+     * Trả tiền thành công được ghi một lần: Admin thấy để đối soát và không có nút thu tiền COD; tải lại trang hoặc IPN
+     * đến sau không ghi trùng.
+     */
     @Test
     void successfulReturnMarksTheOrderPaidAndIsRecordedOnce() throws Exception {
         Customer c = register();
@@ -355,7 +362,6 @@ class VnpayPaymentTest {
         assertFalse(o.get("payment").get("canPayOnline").asBoolean());
         assertEquals(1, notificationsContaining(c, "Thanh toán VNPay thành công cho đơn hàng #" + code));
 
-        // Admin thấy lần trả tiền để đối soát, và không có nút "thu tiền COD" cho đơn VNPay
         JsonNode adminView = adminOrder(admin, orderId);
         assertFalse(adminView.get("canConfirmPayment").asBoolean());
         JsonNode attempt = adminView.get("onlinePayments").get(0);
@@ -365,7 +371,6 @@ class VnpayPaymentTest {
         assertEquals("NCB", attempt.get("bankCode").asText());
         assertFalse(attempt.get("transactionNo").isNull());
 
-        // Trình duyệt tải lại trang kết quả, rồi IPN đến sau: không ghi trùng, vẫn báo đúng là đã thanh toán thành công
         JsonNode again = paymentReturn(cb);
         assertEquals("ALREADY_PROCESSED", again.get("outcome").asText());
         assertTrue(again.get("paid").asBoolean());
@@ -374,6 +379,7 @@ class VnpayPaymentTest {
         assertEquals(1, notificationsContaining(c, "Thanh toán VNPay thành công cho đơn hàng #" + code));
     }
 
+    /** IPN ghi nhận được dù trình duyệt không quay về; quay về sau vẫn thấy thành công. */
     @Test
     void ipnRecordsThePaymentEvenIfTheBrowserNeverReturns() throws Exception {
         Customer c = register();
@@ -382,38 +388,34 @@ class VnpayPaymentTest {
 
         assertEquals("00", ipn(cb));
         assertEquals("PAID", order(c, orderId).get("payment").get("status").asText());
-        // trình duyệt quay về sau IPN: vẫn thấy kết quả thành công
         JsonNode res = paymentReturn(cb);
         assertEquals("ALREADY_PROCESSED", res.get("outcome").asText());
         assertTrue(res.get("paid").asBoolean());
     }
 
+    /** Thông báo bị sửa số tiền, thiếu chữ ký, sai mã website hoặc mã giao dịch lạ đều không làm thay đổi gì. */
     @Test
     void tamperedUnknownOrWrongMerchantNotificationsChangeNothing() throws Exception {
         Customer c = register();
         String orderId = vnpayOrder(c);
         String txnRef = txnRefOf(c, orderId);
 
-        // đổi số tiền sau khi ký
         Map<String, String> tampered = callback(txnRef, "200000", "00");
         tampered.put("vnp_Amount", "100");
         assertEquals(400, send("/api/payments/vnpay/return", tampered).getResponse().getStatus());
         assertEquals("97", ipn(tampered));
 
-        // thiếu chữ ký
         Map<String, String> unsigned = callback(txnRef, "200000", "00");
         unsigned.remove("vnp_SecureHash");
         assertEquals(400, send("/api/payments/vnpay/return", unsigned).getResponse().getStatus());
         assertEquals("97", ipn(unsigned));
 
-        // chữ ký đúng khóa nhưng mã website khác
         Map<String, String> other = new HashMap<>(callback(txnRef, "200000", "00"));
         other.put("vnp_TmnCode", "OTHERTMN");
         Map<String, String> otherSigned = sign(other);
         assertEquals(400, send("/api/payments/vnpay/return", otherSigned).getResponse().getStatus());
         assertEquals("97", ipn(otherSigned));
 
-        // mã giao dịch lạ (chữ ký hợp lệ)
         Map<String, String> unknown = callback("khongco" + UUID.randomUUID().toString().replace("-", ""), "200000", "00");
         assertEquals("NOT_FOUND", paymentReturn(unknown).get("outcome").asText());
         assertEquals("01", ipn(unknown));
@@ -422,13 +424,17 @@ class VnpayPaymentTest {
         assertEquals("PENDING", onlinePaymentRepository.findByTxnRef(txnRef).orElseThrow().getStatus().name());
     }
 
+    /**
+     * Số tiền không khớp (trả 1.000đ cho đơn 200.000đ) bị từ chối dù chữ ký đúng; thông báo đúng số tiền sau đó vẫn
+     * được ghi nhận.
+     */
     @Test
     void amountThatDoesNotMatchIsRefusedEvenWithAValidSignature() throws Exception {
         Customer c = register();
         String orderId = vnpayOrder(c);
         String txnRef = txnRefOf(c, orderId);
 
-        Map<String, String> cheap = callback(txnRef, "1000", "00");   // trả 1.000đ cho đơn 200.000đ
+        Map<String, String> cheap = callback(txnRef, "1000", "00");
         JsonNode res = paymentReturn(cheap);
         assertEquals("AMOUNT_MISMATCH", res.get("outcome").asText());
         assertFalse(res.get("paid").asBoolean());
@@ -437,17 +443,17 @@ class VnpayPaymentTest {
         assertEquals("PENDING", order(c, orderId).get("payment").get("status").asText());
         assertEquals("PENDING", onlinePaymentRepository.findByTxnRef(txnRef).orElseThrow().getStatus().name());
 
-        // sau đó thông báo đúng số tiền vẫn ghi nhận bình thường
         assertEquals("PAID", paymentReturn(callback(txnRef, "200000", "00")).get("outcome").asText());
     }
 
+    /** Thanh toán thất bại (khách hủy trên cổng) có thể thử lại cho đến khi thành công. */
     @Test
     void failedPaymentCanBeRetriedUntilItSucceeds() throws Exception {
         Customer c = register();
         String orderId = vnpayOrder(c);
         String first = txnRefOf(c, orderId);
 
-        JsonNode failed = paymentReturn(callback(first, "200000", "24"));   // khách hủy trên cổng VNPay
+        JsonNode failed = paymentReturn(callback(first, "200000", "24"));
         assertEquals("FAILED", failed.get("outcome").asText());
         assertFalse(failed.get("paid").asBoolean());
         assertTrue(failed.get("reason").asText().contains("hủy"));
@@ -491,11 +497,12 @@ class VnpayPaymentTest {
         assertEquals("PAID", order(c, orderId).get("payment").get("status").asText());
     }
 
+    /** Khách đã chuyển sang COD mà tiền VNPay vẫn về thì ghi nhận là thanh toán VNPay. */
     @Test
     void moneyReceivedAfterSwitchingToCodIsStillRecordedAsVnpay() throws Exception {
         Customer c = register();
         String orderId = vnpayOrder(c);
-        String txnRef = txnRefOf(c, orderId);   // khách mở cổng VNPay nhưng chưa trả
+        String txnRef = txnRefOf(c, orderId);
         assertEquals(200, mvc.perform(auth(post("/api/orders/" + orderId + "/pay-cod"), c.token()))
                 .andReturn().getResponse().getStatus());
 
@@ -550,12 +557,13 @@ class VnpayPaymentTest {
                 "Admin thấy giao dịch để hoàn tiền");
     }
 
+    /** Khách mở hai cổng thanh toán: lần trả thành công thứ hai bị đánh dấu trả trùng. */
     @Test
     void aSecondSuccessfulPaymentForThePaidOrderIsFlaggedAsDuplicate() throws Exception {
         Customer c = register();
         String orderId = vnpayOrder(c);
         String first = txnRefOf(c, orderId);
-        String second = txnRefOf(c, orderId);   // khách mở hai cổng thanh toán
+        String second = txnRefOf(c, orderId);
 
         assertEquals("PAID", paymentReturn(callback(first, "200000", "00")).get("outcome").asText());
         String paidAt = order(c, orderId).get("payment").get("paidAt").asText();

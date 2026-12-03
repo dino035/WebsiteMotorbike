@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * Mã đặt lại mật khẩu (SRS 3.4). Chỉ lưu SHA-256 của mã gửi trong email (tokenHash).
  * Mã dùng một lần (usedAt) và hết hạn sau expiresAt.
- * Giữ từ WebsiteMotorbike (class ngoài đặc tả, sẽ bổ sung vào class diagram).
+ * Giữ từ WebsiteMotorbike; là class bổ sung so với đặc tả.
  */
 @Entity
 @Getter

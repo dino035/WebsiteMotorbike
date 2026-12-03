@@ -101,6 +101,7 @@ class InstallationCancelFeeTest {
         return read(r).get("token").asText();
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart(String price) {
         SparePart p = new SparePart();
         p.setName("Phu tung phi " + UUID.randomUUID().toString().substring(0, 6));
@@ -108,7 +109,7 @@ class InstallationCancelFeeTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -202,6 +203,10 @@ class InstallationCancelFeeTest {
 
     // ------------------------------------------------------------------ tests
 
+    /**
+     * Hủy lịch lắp đặt thì phí công được trừ khỏi đơn và số cần thu: khách thấy số mới và được báo, Admin thu COD theo
+     * số mới.
+     */
     @Test
     void cancellingTheInstallationTakesTheLaborFeeOffTheOrderAndThePayment() throws Exception {
         String admin = adminToken();
@@ -223,13 +228,11 @@ class InstallationCancelFeeTest {
         assertEquals("CANCELLED", after.get("installation").get("status").asText());
         assertTotalMatchesItsParts(after);
 
-        // khách thấy số mới trên đơn của mình và được báo
         JsonNode mine = read(mvc.perform(auth(get("/api/orders/" + ids[0]), c.token())).andReturn());
         assertMoney("80000", mine.get("totalAmount"), "khách thấy tổng mới");
         String notes = read(mvc.perform(auth(get("/api/notifications?size=50"), c.token())).andReturn()).toString();
         assertTrue(notes.contains("Tổng tiền mới: 80.000đ"), notes);
 
-        // Admin thu tiền COD theo số mới
         r = adminPost(admin, "/api/admin/orders/" + ids[0] + "/confirm-payment", null);
         assertEquals(200, r.getResponse().getStatus());
         assertMoney("80000", read(r).get("order").get("payment").get("amount"), "thu đúng số đã trừ");
@@ -264,6 +267,7 @@ class InstallationCancelFeeTest {
         assertTotalMatchesItsParts(order);
     }
 
+    /** Còn liên kết VNPay hiệu lực với số tiền cũ thì chưa hủy được lịch; liên kết hết hạn lâu rồi thì hủy được. */
     @Test
     void aLiveVnpayLinkWithTheOldAmountBlocksTheCancelUntilItExpires() throws Exception {
         String admin = adminToken();
@@ -279,7 +283,6 @@ class InstallationCancelFeeTest {
         assertMoney("130000", order.get("totalAmount"), "bị từ chối thì đơn không đổi");
         assertEquals("SCHEDULED", order.get("installation").get("status").asText());
 
-        // liên kết đã hết hạn từ lâu (không còn trả được số cũ): được hủy, số cần thu theo tổng mới
         for (OnlinePayment attempt : onlinePaymentRepository.findByOrderIdOrderByCreatedAtDesc(ids[0])) {
             attempt.setCreatedAt(LocalDateTime.now().minusHours(3));
             onlinePaymentRepository.save(attempt);
@@ -292,11 +295,11 @@ class InstallationCancelFeeTest {
         assertTotalMatchesItsParts(order);
     }
 
+    /** Mọi loại đơn (giao hàng nhiều dòng, lắp đặt) đều có tổng bằng các thành phần của nó. */
     @Test
     void everyKindOfOrderTotalEqualsItsParts() throws Exception {
         String admin = adminToken();
         Customer c = register();
-        // đơn giao hàng nhiều dòng và đơn lắp đặt
         addToCart(c, newPart("100000").getProductId(), 2);
         addToCart(c, newPart("30000").getProductId(), 3);
         Map<String, Object> body = new HashMap<>();

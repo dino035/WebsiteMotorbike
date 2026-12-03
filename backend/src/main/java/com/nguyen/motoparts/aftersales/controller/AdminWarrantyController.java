@@ -25,6 +25,7 @@ public class AdminWarrantyController {
         this.service = service;
     }
 
+    /** API: Admin xem danh sách yêu cầu bảo hành, lọc theo trạng thái, phân trang. */
     @GetMapping
     public PageResponse<AdminWarrantyRow> list(
             @RequestParam(name = "status", required = false) String status,
@@ -33,11 +34,13 @@ public class AdminWarrantyController {
         return service.list(status, Math.max(page, 0), Math.min(Math.max(size, 1), 50));
     }
 
+    /** API: Admin xem chi tiết một yêu cầu bảo hành. */
     @GetMapping("/{requestId}")
     public AdminWarrantyDetail detail(@PathVariable String requestId) {
         return service.detail(requestId);
     }
 
+    /** API: Admin duyệt hoặc từ chối một yêu cầu bảo hành. */
     @PostMapping("/{requestId}/decide")
     public AdminWarrantyDetail decide(@PathVariable String requestId, @Valid @RequestBody WarrantyDecisionRequest request) {
         return service.decide(requestId, request.approve(), request.note());

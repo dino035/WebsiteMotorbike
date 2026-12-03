@@ -133,12 +133,12 @@ class AccountFeaturesTest {
         return b.header("Authorization", "Bearer " + token);
     }
 
-    /** Gọi quên mật khẩu rồi lấy mã trong nội dung email vừa "gửi". */
+    /** Gọi quên mật khẩu rồi lấy mã trong nội dung email vừa "gửi" (email gửi ở luồng khác nên phải chờ). */
     private String requestResetAndGetToken(String email) throws Exception {
         reset(emailService);
         mvcForgot(email);
         ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-        verify(emailService, timeout(5000)).send(eq(email), anyString(), bodyCaptor.capture());   // email gửi ở luồng khác
+        verify(emailService, timeout(5000)).send(eq(email), anyString(), bodyCaptor.capture());
         Matcher m = TOKEN_IN_MAIL.matcher(bodyCaptor.getValue());
         assertTrue(m.find(), "email phải chứa liên kết đặt lại mật khẩu");
         return m.group(1);
@@ -162,6 +162,10 @@ class AccountFeaturesTest {
 
     // ------------------------------------------------------- quên mật khẩu
 
+    /**
+     * Email không tồn tại nhận cùng câu trả lời; chỉ một email được gửi, cho người có tài khoản (chờ email tới ở luồng
+     * khác rồi mới kết luận).
+     */
     @Test
     void forgotPasswordGivesSameAnswerForUnknownEmailAndSendsMailOnlyToKnownOne() throws Exception {
         String known = email("known");
@@ -176,7 +180,6 @@ class AccountFeaturesTest {
                 .andReturn().getResponse().getContentAsString();
 
         assertEquals(a, b, "không để lộ email nào đã đăng ký");
-        // email gửi ở luồng khác: chờ nó tới rồi mới kết luận "chỉ có một email, gửi cho người có tài khoản"
         verify(emailService, timeout(5000)).send(eq(known), anyString(), anyString());
         verify(emailService, after(500).times(1)).send(anyString(), anyString(), anyString());
     }
@@ -207,13 +210,16 @@ class AccountFeaturesTest {
         assertEquals(400, doReset(token, "Another1234", "Another1234").getResponse().getStatus());
     }
 
+    /**
+     * Mật khẩu 30 ký tự tiếng Việt có dấu (90 byte) bị từ chối bằng 400 với thông báo rõ ràng, không phải 500; liên kết
+     * đặt lại vẫn dùng được.
+     */
     @Test
     void resetRejectsPasswordOver72BytesAndKeepsTheLinkUsable() throws Exception {
         String email = email("bytes");
         register(email);
         String token = requestResetAndGetToken(email);
 
-        // 30 ký tự tiếng Việt có dấu = 90 byte: 400 với thông báo rõ ràng, không phải 500
         MvcResult tooLong = doReset(token, "ậ".repeat(30), "ậ".repeat(30));
         assertEquals(400, tooLong.getResponse().getStatus());
         assertTrue(tooLong.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
@@ -266,6 +272,7 @@ class AccountFeaturesTest {
         assertEquals(400, doReset(token, "NewPassw0rd!", "NewPassw0rd!").getResponse().getStatus());
     }
 
+    /** Vượt số lần yêu cầu mỗi giờ thì bị bỏ qua trong im lặng: gửi đúng 5 email, không hơn. */
     @Test
     void tooManyRequestsPerHourAreSilentlyIgnored() throws Exception {
         String email = email("limit");
@@ -274,9 +281,10 @@ class AccountFeaturesTest {
         for (int i = 0; i < 7; i++) {
             mvcForgot(email);
         }
-        verify(emailService, after(1000).times(5)).send(eq(email), anyString(), anyString());   // đủ 5, không hơn
+        verify(emailService, after(1000).times(5)).send(eq(email), anyString(), anyString());
     }
 
+    /** Gửi email bị lỗi không làm đổi câu trả lời (không để lộ email có tài khoản); mã vẫn nằm trong cơ sở dữ liệu. */
     @Test
     void mailFailureDoesNotChangeTheAnswerAndTheTokenStaysInTheDatabase() throws Exception {
         String known = email("mailfail");
@@ -291,20 +299,21 @@ class AccountFeaturesTest {
                         .content(body(Map.of("email", email("nobody"))))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        verify(emailService, timeout(5000)).send(eq(known), anyString(), anyString());   // đã thử gửi và bị lỗi
+        verify(emailService, timeout(5000)).send(eq(known), anyString(), anyString());
         assertEquals(unknown, failing, "gửi lỗi cũng không để lộ email này có tài khoản (không còn 503 riêng)");
         String accountId = accountId(known);
         assertEquals(1, tokenRepository.findAll().stream().filter(t -> accountId.equals(t.getAccountId())).count(),
                 "mã đã commit trước khi gửi nên vẫn nằm trong DB (vô hại: hết hạn và không ai biết)");
     }
 
+    /** Dịch vụ email chậm không làm yêu cầu quên mật khẩu phải chờ. */
     @Test
     void forgotPasswordDoesNotWaitForTheMailToBeSent() throws Exception {
         String known = email("slowmail");
         register(known);
         reset(emailService);
         doAnswer(inv -> {
-            Thread.sleep(3000);   // một dịch vụ email chậm
+            Thread.sleep(3000);
             return null;
         }).when(emailService).send(eq(known), anyString(), anyString());
 
@@ -317,6 +326,7 @@ class AccountFeaturesTest {
         verify(emailService, timeout(5000)).send(eq(known), anyString(), anyString());
     }
 
+    /** Email chỉ đi sau khi giao dịch commit: giao dịch còn mở thì chưa gửi, rollback thì không gửi. */
     @Test
     void theMailGoesOutOnlyAfterTheTransactionCommits() throws Exception {
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
@@ -326,16 +336,15 @@ class AccountFeaturesTest {
 
         tx.executeWithoutResult(status -> {
             events.publishEvent(new PasswordResetMail(committed, "chu de", "noi dung"));
-            // giao dịch còn mở: mã chưa chắc đã lưu nên email chưa được đi
             verify(emailService, after(500).never()).send(eq(committed), anyString(), anyString());
         });
-        verify(emailService, timeout(5000)).send(eq(committed), anyString(), anyString());   // commit xong thì mới đi
+        verify(emailService, timeout(5000)).send(eq(committed), anyString(), anyString());
 
         tx.executeWithoutResult(status -> {
             events.publishEvent(new PasswordResetMail(rolledBack, "chu de", "noi dung"));
             status.setRollbackOnly();
         });
-        verify(emailService, after(500).never()).send(eq(rolledBack), anyString(), anyString());   // rollback thì không đi
+        verify(emailService, after(500).never()).send(eq(rolledBack), anyString(), anyString());
     }
 
     // ----------------------------------------------------- admin khóa tài khoản
@@ -422,6 +431,10 @@ class AccountFeaturesTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.locked").value(true));
     }
 
+    /**
+     * Admin tìm, lọc, phân trang tài khoản khách: ký tự đặc biệt của LIKE không được coi là ký tự thay thế, và Admin
+     * không nằm trong danh sách.
+     */
     @Test
     void adminListSearchesFiltersAndPaginatesCustomersOnly() throws Exception {
         String tag = "lst" + UUID.randomUUID().toString().substring(0, 6);
@@ -444,10 +457,8 @@ class AccountFeaturesTest {
         mvc.perform(auth(get("/api/admin/accounts").param("q", tag).param("size", "2").param("page", "1"), admin))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.totalPages").value(2));
-        // ký tự đặc biệt của LIKE không được coi là ký tự thay thế
         mvc.perform(auth(get("/api/admin/accounts").param("q", "%"), admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(0));
-        // admin không nằm trong danh sách khách hàng
         mvc.perform(auth(get("/api/admin/accounts").param("q", "admin-test"), admin))
                 .andExpect(jsonPath("$.totalItems").value(0));
     }
