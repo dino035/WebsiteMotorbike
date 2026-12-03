@@ -32,6 +32,9 @@ public class AdminSeeder implements ApplicationRunner {
         this.password = password;
     }
 
+    /**
+     * Chạy khi khởi động: tạo tài khoản Admin đầu tiên nếu đã đặt ADMIN_EMAIL, ADMIN_PASSWORD và email chưa tồn tại.
+     */
     @Override
     public void run(ApplicationArguments args) {
         if (email.isBlank() || password.isBlank()) {

@@ -33,22 +33,26 @@ public class AdminSparePartController {
         return stockService.receive(productId, req.quantity(), req.note());
     }
 
+    /** API: Admin thêm phụ tùng. */
     @PostMapping
     public ProductDetailResponse create(@Valid @RequestBody SparePartRequest req) {
         return sparePartService.create(req);
     }
 
+    /** API: Admin sửa phụ tùng. */
     @PutMapping("/{productId}")
     public ProductDetailResponse update(@PathVariable String productId,
                                         @Valid @RequestBody SparePartRequest req) {
         return sparePartService.update(productId, req);
     }
 
+    /** API: Admin xóa phụ tùng. */
     @DeleteMapping("/{productId}")
     public void delete(@PathVariable String productId) {
         sparePartService.delete(productId);
     }
 
+    /** API: Admin tải lên một ảnh của phụ tùng. */
     @PostMapping(value = "/{productId}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ProductDetailResponse addPhoto(@PathVariable String productId,
                                           @RequestParam("file") MultipartFile file,
@@ -56,6 +60,7 @@ public class AdminSparePartController {
         return sparePartService.addPhoto(productId, file, caption);
     }
 
+    /** API: Admin xóa một ảnh của phụ tùng. */
     @DeleteMapping("/{productId}/photos/{photoId}")
     public ProductDetailResponse deletePhoto(@PathVariable String productId,
                                              @PathVariable String photoId) {

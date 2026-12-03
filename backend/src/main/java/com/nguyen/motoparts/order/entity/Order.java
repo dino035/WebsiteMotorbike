@@ -17,7 +17,7 @@ import java.util.List;
  * Đơn hàng. "Order" là từ khóa SQL nên bảng tên "orders".
  * Theo đặc tả: accountId (String), orderDate, status, Composition tới OrderItem (items) và InstallationRequest.
  * Khác đặc tả: KHÔNG nối tới Address mà chụp lại người nhận và địa chỉ lúc đặt (receiverName, receiverPhone,
- * shippingAddress), để khách sửa hay xóa địa chỉ sau đó thì đơn cũ không đổi. Cần ghi chú chỗ này trong class diagram.
+ * shippingAddress), để khách sửa hay xóa địa chỉ sau đó thì đơn cũ không đổi.
  * Giữ thêm từ WebsiteMotorbike: deliveryMethod, totalAmount, returnPolicyAccepted.
  */
 @Entity

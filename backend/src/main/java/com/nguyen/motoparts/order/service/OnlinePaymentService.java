@@ -80,7 +80,10 @@ public class OnlinePaymentService {
 
     // ---------------------------------------------------------------- khách bắt đầu trả tiền
 
-    /** Tạo một lần trả tiền VNPay cho đơn của accountId và trả liên kết sang cổng thanh toán. */
+    /**
+     * Tạo một lần trả tiền VNPay cho đơn của accountId và trả liên kết sang cổng thanh toán. Lần trước thất bại thì
+     * thanh toán trở về trạng thái chờ vì khách đang thử lại.
+     */
     @Transactional
     public PaymentLinkResponse startAttempt(String accountId, String orderId, String ipAddress) {
         if (!gateway.isConfigured()) {
@@ -110,13 +113,16 @@ public class OnlinePaymentService {
         attempt.setCreatedAt(LocalDateTime.now());
         attempts.save(attempt);
         if (payment.getStatus() == PaymentStatus.FAILED) {
-            payment.setStatus(PaymentStatus.PENDING);   // đang thử lại
+            payment.setStatus(PaymentStatus.PENDING);
         }
         return new PaymentLinkResponse(gateway.buildPaymentUrl(attempt, order.getShortCode(), ipAddress),
                 attempt.getTxnRef());
     }
 
-    /** Khách đổi từ VNPay sang thanh toán khi nhận hàng (COD) vì thanh toán trực tuyến lỗi. */
+    /**
+     * Khách đổi từ VNPay sang thanh toán khi nhận hàng (COD) vì thanh toán trực tuyến lỗi. Thanh toán trở về trạng thái
+     * chờ Admin xác nhận đã thu tiền.
+     */
     @Transactional
     public OrderDetailResponse useCod(String accountId, String orderId) {
         Order order = ownedOrder(accountId, orderId);
@@ -131,7 +137,7 @@ public class OnlinePaymentService {
             throw new ConflictException("Đơn hàng này đã được thanh toán.");
         }
         payment.setMethod(PaymentMethod.COD);
-        payment.setStatus(PaymentStatus.PENDING);   // chờ Admin xác nhận đã thu tiền
+        payment.setStatus(PaymentStatus.PENDING);
         return OrderService.toDetail(order, payment);
     }
 
@@ -149,11 +155,14 @@ public class OnlinePaymentService {
         return complete(params);
     }
 
-    /** Ghi nhận kết quả; chỉ gọi SAU KHI đã kiểm tra chữ ký. Chạy lặp lại không làm gì thêm. */
+    /**
+     * Ghi nhận kết quả; chỉ gọi SAU KHI đã kiểm tra chữ ký. Chạy lặp lại không làm gì thêm. Khóa đơn rồi mới đọc giao
+     * dịch: hai thông báo đến cùng lúc chạy lần lượt và cái sau thấy trạng thái mới. Khách đã trả thành công bằng VNPay
+     * thì phương thức ghi là VNPay, kể cả khi vừa đổi sang COD.
+     */
     private Result complete(Map<String, String> params) {
         String txnRef = params.get("vnp_TxnRef");
         Optional<String> orderId = txnRef == null || txnRef.isEmpty() ? Optional.empty() : attempts.findOrderIdByTxnRef(txnRef);
-        // khóa đơn rồi mới đọc giao dịch: hai thông báo cùng lúc chạy lần lượt và cái sau thấy trạng thái mới
         Order order = orderId.flatMap(orderRepository::findForUpdate).orElse(null);
         if (order == null) {
             return new Result(Outcome.NOT_FOUND, null, null, null, false);
@@ -186,7 +195,7 @@ public class OnlinePaymentService {
                 outcome = Outcome.PAID_DUPLICATE;
             } else {
                 if (payment != null) {
-                    payment.setMethod(PaymentMethod.VNPAY);   // khách đã thật sự trả bằng VNPay (kể cả khi vừa đổi sang COD)
+                    payment.setMethod(PaymentMethod.VNPAY);
                     payment.setStatus(PaymentStatus.PAID);
                     payment.setPaidAt(now);
                 }

@@ -25,12 +25,14 @@ public class AuthController {
         this.authService = authService;
     }
 
+    /** API: đăng ký tài khoản khách. */
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
     }
 
+    /** API: đăng nhập, trả token. */
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);

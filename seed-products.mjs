@@ -11,8 +11,8 @@
  *
  * Chạy lại được: sản phẩm đã có cùng tên thì bỏ qua.
  *
- * ẢNH KHÔNG TẠO ĐƯỢC BẰNG SCRIPT. Endpoint ảnh nhận multipart và cần file thật,
- * nên sau khi chạy xong vẫn phải vào tab Sản phẩm tải ảnh lên cho từng món.
+ * Script này không tải ảnh: sau khi chạy xong, tải ảnh bằng seed-photos.mjs hoặc
+ * ở tab Sản phẩm. Phụ tùng còn phải được nhập hàng vào kho mới đặt được Có sẵn.
  *
  * Giá ở đây là mức tham khảo tôi tra trên thị trường hoặc ước theo mặt bằng.
  * Sửa thẳng trong mảng PRODUCTS bên dưới trước khi chạy nếu bạn muốn giá khác.
@@ -23,7 +23,6 @@ const EMAIL = process.env.ADMIN_EMAIL
 const PASSWORD = process.env.ADMIN_PASSWORD
 const DRY_RUN = process.argv.includes('--dry')
 
-// status:     AVAILABLE (Có sẵn) | SOLD (Hết hàng)
 // partOrigin: GENUINE (Chính hãng) | AFTERMARKET (Phụ tùng bên thứ 3)
 const PRODUCTS = [
     // Nhớt
@@ -77,6 +76,7 @@ const PRODUCTS = [
     { name: 'Lọc gió xe côn tay Suzuki chính hãng', price: 110000, partType: 'Lọc gió', partOrigin: 'GENUINE' },
 ]
 
+/** Gọi API (kèm token nếu có) và trả về dữ liệu JSON; máy chủ báo lỗi thì ném lỗi kèm thông báo và mã HTTP. */
 async function call(path, { method = 'GET', token, body } = {}) {
     const res = await fetch(API + path, {
         method,
@@ -101,6 +101,11 @@ function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms))
 }
 
+/**
+ * Đăng nhập Admin, đọc kho phụ tùng hiện có để không tạo trùng tên (backend ép mỗi trang tối đa 50), rồi tạo từng món
+ * còn thiếu ở tình trạng Hết hàng vì backend không cho đặt Có sẵn khi phụ tùng chưa có ảnh và chưa có hàng trong kho.
+ * Với --dry chỉ in ra những món sẽ tạo.
+ */
 async function main() {
     if (!EMAIL || !PASSWORD) {
         console.error('Thiếu ADMIN_EMAIL hoặc ADMIN_PASSWORD. Xem hướng dẫn ở đầu file.')
@@ -115,7 +120,6 @@ async function main() {
     const token = auth.token
     console.log(`Đăng nhập xong: ${auth.user?.email ?? EMAIL}\n`)
 
-    // Đọc kho hiện có để không tạo trùng tên (backend ép size tối đa 50).
     const existing = new Set()
     for (let pageNo = 0; ; pageNo++) {
         const page = await call(`/products?type=sparepart&size=50&page=${pageNo}`, { token })
@@ -145,8 +149,6 @@ async function main() {
                 body: {
                     name: p.name,
                     price: p.price,
-                    // Backend không cho đặt Có sẵn khi phụ tùng chưa có ảnh, nên tạo ở
-                    // tình trạng Hết hàng. Thêm ảnh xong mới chuyển sang Có sẵn.
                     status: 'SOLD',
                     partType: p.partType,
                     partOrigin: p.partOrigin,

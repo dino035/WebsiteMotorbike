@@ -94,6 +94,7 @@ public class GeminiLlmClient implements LlmClient {
         }
     }
 
+    /** Gửi câu hỏi kèm lịch sử hội thoại cho Gemini để rút ra tiêu chí tìm sản phẩm (trả về dạng JSON). */
     @Override
     public SearchCriteria extractCriteria(String question, List<ChatTurn> history) {
         StringBuilder user = new StringBuilder();
@@ -110,6 +111,7 @@ public class GeminiLlmClient implements LlmClient {
         return parseCriteria(json);
     }
 
+    /** Nhờ Gemini viết câu trả lời dựa đúng trên danh sách sản phẩm đã tìm được trong cửa hàng. */
     @Override
     public String writeAnswer(String question, List<ProductFact> products) {
         StringBuilder user = new StringBuilder("Câu hỏi của khách:\n").append(question).append("\n\nDANH SÁCH SẢN PHẨM:\n");

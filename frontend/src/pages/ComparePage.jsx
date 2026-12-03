@@ -6,6 +6,7 @@ import './ComparePage.css';
 const MIN_COMPARE = 2;
 const MAX_COMPARE = 4;
 
+/** So sánh xe: khách tick các xe đang bán rồi xem bảng so sánh. */
 export default function ComparePage() {
     const [bikes, setBikes] = useState(null);     // danh sách xe để chọn
     const [picked, setPicked] = useState([]);     // mã các xe đang tick, theo thứ tự tick
@@ -34,6 +35,7 @@ export default function ComparePage() {
         };
     }, []);
 
+    /** Tick hoặc bỏ tick một xe, không quá số xe tối đa. */
     function togglePick(productId) {
         setError('');
         setPicked((prev) => {
@@ -48,6 +50,7 @@ export default function ComparePage() {
         });
     }
 
+    /** Gọi so sánh các xe đã tick. */
     function handleCompare() {
         setComparing(true);
         setError('');
@@ -62,6 +65,7 @@ export default function ComparePage() {
             .finally(() => setComparing(false));
     }
 
+    /** Bỏ mọi lựa chọn và kết quả. */
     function handleClear() {
         setPicked([]);
         setResult(null);

@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Quy tắc lắp đặt phụ tùng tại cửa hàng (SRS 3.11). Các con số dưới đây là GIẢ ĐỊNH chuyển từ bản JSP
- * (SRS chưa nêu), cần chốt với nhóm: phí công cố định mỗi đơn, số lượt tối đa mỗi ngày, khoảng ngày được đặt.
+ * Quy tắc lắp đặt phụ tùng tại cửa hàng (SRS 3.11). SRS không nêu con số cụ thể nên hệ thống tự quy định:
+ * phí công cố định mỗi đơn, số lượt tối đa mỗi ngày và khoảng ngày được đặt.
  */
 public final class InstallationPolicy {
 

@@ -47,6 +47,7 @@ export default function AdminAccountsPage() {
         return () => { ignore = true }
     }, [q, status, page, key, logout])
 
+    /** Đổi bộ lọc trên địa chỉ trang và đóng khung xác nhận. */
     function updateParams(changes) {
         const next = new URLSearchParams(params)
         for (const [name, value] of Object.entries(changes)) {
@@ -57,12 +58,14 @@ export default function AdminAccountsPage() {
         setParams(next)
     }
 
+    /** Tìm tài khoản theo email. */
     function search(event) {
         event.preventDefault()
         const value = new FormData(event.currentTarget).get('q')
         updateParams({ q: String(value ?? '').trim(), page: '' })
     }
 
+    /** Mở khung xác nhận khóa hoặc mở khóa. */
     function openPanel(account, mode) {
         setPanel({ id: account.accountId, mode })
         setReason('')
@@ -70,6 +73,7 @@ export default function AdminAccountsPage() {
         setActionError('')
     }
 
+    /** Gửi lệnh khóa hoặc mở khóa. Dòng vừa xử lý giữ nguyên chỗ cũ với trạng thái mới để Admin thấy kết quả. */
     async function submit(account) {
         setBusy(true)
         setActionError('')
@@ -78,7 +82,6 @@ export default function AdminAccountsPage() {
             const res = panel.mode === 'lock'
                 ? await client.post(`/admin/accounts/${id}/lock`, { reason: reason.trim() || null, force })
                 : await client.post(`/admin/accounts/${id}/unlock`)
-            // dòng vừa xử lý giữ nguyên chỗ cũ với trạng thái mới, để admin thấy kết quả
             setResult((r) => r.data
                 ? { ...r, data: { ...r.data, items: r.data.items.map((a) => (a.accountId === account.accountId ? res.data : a)) } }
                 : r)

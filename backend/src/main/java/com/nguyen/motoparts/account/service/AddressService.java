@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 @Service
 public class AddressService {
 
-    /** Số địa chỉ tối đa mỗi tài khoản (giả định từ bản JSP, cần chốt với nhóm). */
+    /** Số địa chỉ tối đa mỗi tài khoản (SRS không nêu, hệ thống tự quy định). */
     public static final int MAX_PER_ACCOUNT = 10;
 
     private static final Pattern PHONE = Pattern.compile("^(0|\\+84)[0-9]{9}$");
@@ -34,6 +34,7 @@ public class AddressService {
         this.userRepository = userRepository;
     }
 
+    /** Danh sách địa chỉ của khách: địa chỉ mặc định đứng đầu, còn lại theo thời điểm tạo. */
     @Transactional(readOnly = true)
     public List<AddressResponse> list(String accountId) {
         return addressRepository.findByUser_AccountIdOrderByDefaultAddressDescCreatedAtAsc(accountId)
@@ -62,6 +63,10 @@ public class AddressService {
         return AddressResponse.from(addressRepository.save(address));
     }
 
+    /**
+     * Sửa địa chỉ của chính khách. Nếu chọn làm mặc định thì bỏ cờ ở các địa chỉ khác rồi đọc lại địa chỉ (clearDefault
+     * làm mới bộ nhớ đệm).
+     */
     @Transactional
     public AddressResponse update(String accountId, String addressId, AddressRequest req) {
         lockAccount(accountId);
@@ -70,13 +75,14 @@ public class AddressService {
 
         if (req.makeDefault() && !address.isDefaultAddress()) {
             addressRepository.clearDefault(accountId);
-            address = findOwned(accountId, addressId);   // clearDefault làm mới lại bộ nhớ đệm
+            address = findOwned(accountId, addressId);
             address.setDefaultAddress(true);
         }
         apply(address, req, phone);
         return AddressResponse.from(addressRepository.save(address));
     }
 
+    /** Đặt một địa chỉ làm mặc định, đồng thời bỏ cờ ở các địa chỉ còn lại. */
     @Transactional
     public AddressResponse setDefault(String accountId, String addressId) {
         lockAccount(accountId);

@@ -31,6 +31,7 @@ public class ProductReviewService {
     private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
 
+    /** Đánh giá sản phẩm: chỉ người đã mua (có đơn Hoàn thành) và mỗi người một lần cho mỗi sản phẩm. */
     @Transactional
     public ReviewResponse create(String accountId, String productId, CreateReviewRequest req) {
         Product product = productRepository.findById(productId)
@@ -56,6 +57,10 @@ public class ProductReviewService {
         return ReviewResponse.from(review, email);
     }
 
+    /**
+     * Các đánh giá của một sản phẩm cùng điểm trung bình (làm tròn một chữ số thập phân). Email người đánh giá được lấy
+     * bằng một truy vấn chung thay vì mỗi dòng một câu.
+     */
     @Transactional(readOnly = true)
     public ReviewSummaryResponse listByProduct(String productId) {
         List<ProductReview> reviews = reviewRepository.findByProduct_ProductIdOrderByCreatedAtDesc(productId);
@@ -63,7 +68,6 @@ public class ProductReviewService {
             return new ReviewSummaryResponse(0, 0, List.of());
         }
 
-        // Lấy email của mọi người đánh giá trong MỘT câu truy vấn, thay vì mỗi dòng một câu.
         Map<String, String> emailById = userRepository
                 .findAllById(reviews.stream().map(ProductReview::getAccountId).distinct().toList())
                 .stream()

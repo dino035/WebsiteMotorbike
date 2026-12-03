@@ -42,9 +42,9 @@ class VnpayGatewayTest {
         return map;
     }
 
+    /** Chữ ký phải khớp giá trị tính độc lập ngoài code dự án (HMAC-SHA512 trên cùng khóa và chuỗi dữ liệu). */
     @Test
     void signatureMatchesAnIndependentHmacSha512Implementation() {
-        // Giá trị tính bằng Python (hmac + hashlib) trên cùng khóa và chuỗi dữ liệu, không dùng code của dự án.
         String data = "vnp_Amount=1450000000&vnp_OrderInfo=Thanh+toan+don+hang+AB12CD34&vnp_TmnCode=TESTTMN&vnp_TxnRef=abc123";
         assertEquals("e21649ac0af7781b2fedaf3f65ab3764ec8b92502adfddd05c3cc83df9329b5b0755f784c2bbfca5c5997cb95d2caf2a5"
                 + "28b9ba4962a46e6a2304d25e2811ab6", VnpayGateway.hmacSha512(SECRET, data));
@@ -86,9 +86,9 @@ class VnpayGatewayTest {
         assertTrue(g.verify(p), "chữ ký của chính liên kết phải kiểm tra được");
     }
 
+    /** VNPay yêu cầu GMT+7; máy chủ đặt ở UTC (như trên Render) mà gửi giờ UTC thì giao dịch sẽ lệch 7 tiếng. */
     @Test
     void timestampsUseVietnamTimeWhateverTheServerTimeZoneIs() {
-        // VNPay yêu cầu GMT+7; máy chủ đặt ở UTC (như trên Render) mà gửi giờ UTC thì giao dịch sẽ lệch 7 tiếng.
         String url = gateway().buildPaymentUrl(attempt("100000"), "AB12CD34", "10.0.0.5");
         LocalDateTime created = LocalDateTime.parse(params(url).get("vnp_CreateDate"),
                 java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
@@ -127,9 +127,9 @@ class VnpayGatewayTest {
         assertFalse(g.verify(noHash));
     }
 
+    /** Chữ ký đúng (ký bằng đúng khóa) nhưng mã website không phải của mình thì bị từ chối. */
     @Test
     void verifyRejectsAnotherMerchantEvenWithAValidSignature() {
-        // Chữ ký đúng (ký bằng đúng khóa) nhưng mã website không phải của mình.
         Map<String, String> other = signedCallback(Map.of("vnp_TmnCode", "OTHERTMN", "vnp_TxnRef", "abc123",
                 "vnp_Amount", "1450000000", "vnp_ResponseCode", "00"));
         assertFalse(gateway().verify(other));
@@ -142,6 +142,10 @@ class VnpayGatewayTest {
         assertFalse(gateway().verify(p));
     }
 
+    /**
+     * Chỉ coi là đã cấu hình khi đủ mã website, khóa và địa chỉ quay về; chưa cấu hình thì không xác thực bất cứ thứ
+     * gì.
+     */
     @Test
     void gatewayIsOnlyConfiguredWithTmnCodeSecretAndReturnUrl() {
         assertTrue(gateway().isConfigured());
@@ -150,7 +154,6 @@ class VnpayGatewayTest {
         assertFalse(new VnpayGateway("TESTTMN", SECRET, "", "", 15).isConfigured());
         assertFalse(new VnpayGateway("  ", SECRET, "", RETURN_URL, 15).isConfigured());
 
-        // Chưa cấu hình thì không xác thực bất cứ thứ gì (không được coi chữ ký là hợp lệ chỉ vì thiếu khóa).
         VnpayGateway noSecret = new VnpayGateway("TESTTMN", "", "", RETURN_URL, 15);
         Map<String, String> p = new HashMap<>(Map.of("vnp_TmnCode", "TESTTMN", "vnp_TxnRef", "abc123"));
         p.put("vnp_SecureHash", VnpayGateway.hmacSha512(SECRET, VnpayGateway.hashData(p)));

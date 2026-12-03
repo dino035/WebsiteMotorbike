@@ -1,17 +1,17 @@
--- Ghi lại mọi lệnh ALTER/UPDATE đã chạy trên CSDL Supabase dùng chung, theo thứ tự thời gian.
--- Mỗi lệnh kèm một dòng chú thích: ngày, người chạy, mục đích.
+-- Ghi lại mọi lệnh ALTER/UPDATE đã chạy trên CSDL Supabase dùng chung của bản JSP (WebsiteMotorbike), theo thứ tự thời gian.
+-- Mỗi lệnh kèm một dòng chú thích: ngày, nhánh, mục đích.
 -- 2026-10-06: schema ban đầu do JPA tạo tự động (schema-generation = create), chưa có lệnh nào cần ghi.
--- 2026-10-07: feature/cart them hai bang moi shoppingcart va cartitem (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu).
--- 2026-10-07: feature/order them 3 bang moi orders, orderitem, payment (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu). Dat hang chuyen xe sang status SOLD trong bang product.
--- 2026-10-07: feature/admin-orders khong them bang hay cot moi; Admin doi trang thai don hang, xac nhan thu tien COD (payment.status -> PAID), huy don tra xe ve AVAILABLE trong bang product.
--- 2026-10-08: feature/product-review them bang moi productreview (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu).
--- 2026-10-08: feature/warranty them bang moi warrantyrequest (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu).
--- 2026-10-08: feature/installation them bang moi installationrequest (JPA tu tao khi chay lan dau). DeliveryMethod them gia tri INSTALL (cot deliverymethod luu chuoi nen khong can ALTER). Phi cong lap dat duoc cong vao orders.totalamount.
--- 2026-10-08: feature/account-management them bang moi accountlock (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu; khong them cot vao bang users). Co dong trong accountlock = tai khoan bi khoa.
--- 2026-10-08: feature/reset-password them bang moi passwordresettoken (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu; khong doi bang users). Them thu vien angus-mail vao pom.xml va cau hinh email mail.properties (khong commit, xem mail.example.properties).
--- 2026-10-08: feature/address them bang moi address (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu). Don hang van chup lai ho ten, so dien thoai, dia chi nen khong tham chieu Address.
--- 2026-10-08: feature/vnpay them bang moi onlinepayment (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu). Moi lan tra tien VNPay la mot dong; Payment van la nguon su that ve da thanh toan hay chua. Can file src/main/resources/vnpay.properties tren moi may (xem vnpay.example.properties), khong commit.
--- 2026-10-08: feature/vehicle-photo them bang moi vehiclephoto, tao thu cong tren Supabase (khong de JPA tu tao) de co khoa ngoai ON DELETE CASCADE toi motorbike(productid) va bat Row Level Security. Anh luu tren Supabase Storage (bucket vehicle-photos), cot imageurl la link cong khai. Can 3 bien moi truong tren moi may: SUPABASE_URL, SUPABASE_BUCKET, SUPABASE_KEY (khong commit).
+-- 2026-10-07: feature/cart thêm hai bảng mới shoppingcart và cartitem (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ).
+-- 2026-10-07: feature/order thêm 3 bảng mới orders, orderitem, payment (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ). Đặt hàng chuyển xe sang status SOLD trong bảng product.
+-- 2026-10-07: feature/admin-orders không thêm bảng hay cột mới; Admin đổi trạng thái đơn hàng, xác nhận thu tiền COD (payment.status -> PAID), hủy đơn trả xe về AVAILABLE trong bảng product.
+-- 2026-10-08: feature/product-review thêm bảng mới productreview (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ).
+-- 2026-10-08: feature/warranty thêm bảng mới warrantyrequest (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ).
+-- 2026-10-08: feature/installation thêm bảng mới installationrequest (JPA tự tạo khi chạy lần đầu). DeliveryMethod thêm giá trị INSTALL (cột deliverymethod lưu chuỗi nên không cần ALTER). Phí công lắp đặt được cộng vào orders.totalamount.
+-- 2026-10-08: feature/account-management thêm bảng mới accountlock (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ; không thêm cột vào bảng users). Có dòng trong accountlock = tài khoản bị khóa.
+-- 2026-10-08: feature/reset-password thêm bảng mới passwordresettoken (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ; không đổi bảng users). Thêm thư viện angus-mail vào pom.xml và cấu hình email mail.properties (không commit, xem mail.example.properties).
+-- 2026-10-08: feature/address thêm bảng mới address (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ). Đơn hàng vẫn chụp lại họ tên, số điện thoại, địa chỉ nên không tham chiếu Address.
+-- 2026-10-08: feature/vnpay thêm bảng mới onlinepayment (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ). Mỗi lần trả tiền VNPay là một dòng; Payment vẫn là nguồn sự thật về đã thanh toán hay chưa. Cần file src/main/resources/vnpay.properties trên mọi máy (xem vnpay.example.properties), không commit.
+-- 2026-10-08: feature/vehicle-photo thêm bảng mới vehiclephoto, tạo thủ công trên Supabase (không để JPA tự tạo) để có khóa ngoại ON DELETE CASCADE tới motorbike(productid) và bật Row Level Security. Ảnh lưu trên Supabase Storage (bucket vehicle-photos), cột imageurl là link công khai. Cần 3 biến môi trường trên mọi máy: SUPABASE_URL, SUPABASE_BUCKET, SUPABASE_KEY (không commit).
 CREATE TABLE IF NOT EXISTS vehiclephoto (
                                             photoid      VARCHAR(255) PRIMARY KEY,
     imageurl     VARCHAR(500),
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS vehiclephoto (
     );
 ALTER TABLE vehiclephoto ENABLE ROW LEVEL SECURITY;
 
--- 2026-10-08: feature/sparepart-photo them bang moi sparepartphoto, tao thu cong tren Supabase (khong de JPA tu tao) de co khoa ngoai ON DELETE CASCADE toi sparepart(productid) va bat Row Level Security. Dung chung bucket vehicle-photos (thu muc spareparts/), cot imageurl la link cong khai.
+-- 2026-10-08: feature/sparepart-photo thêm bảng mới sparepartphoto, tạo thủ công trên Supabase (không để JPA tự tạo) để có khóa ngoại ON DELETE CASCADE tới sparepart(productid) và bật Row Level Security. Dùng chung bucket vehicle-photos (thư mục spareparts/), cột imageurl là link công khai.
 CREATE TABLE IF NOT EXISTS sparepartphoto (
                                               photoid      VARCHAR(255) PRIMARY KEY,
     imageurl     VARCHAR(500),
@@ -31,11 +31,11 @@ CREATE TABLE IF NOT EXISTS sparepartphoto (
     );
 ALTER TABLE sparepartphoto ENABLE ROW LEVEL SECURITY;
 
--- 2026-10-09: doi bucket anh tu vehicle-photos sang photos (dung chung cho xe va phu tung, thu muc motorbikes/ va spareparts/). Tao bucket photos tren Supabase (Public, 5MB, image/jpeg, image/png, image/webp), doi bien moi truong SUPABASE_BUCKET=photos, roi cap nhat link anh cu:
+-- 2026-10-09: đổi bucket ảnh từ vehicle-photos sang photos (dùng chung cho xe và phụ tùng, thư mục motorbikes/ và spareparts/). Tạo bucket photos trên Supabase (Public, 5MB, image/jpeg, image/png, image/webp), đổi biến môi trường SUPABASE_BUCKET=photos, rồi cập nhật link ảnh cũ:
 UPDATE vehiclephoto SET imageurl = REPLACE(imageurl, 'vehicle-photos', 'photos');
 UPDATE sparepartphoto SET imageurl = REPLACE(imageurl, 'vehicle-photos', 'photos');
 
--- 2026-10-09: feature/vehicle-condition them bang moi vehicleconditionassessment, tao thu cong tren Supabase (khong de JPA tu tao) de co khoa ngoai ON DELETE CASCADE toi motorbike(productid), UNIQUE motorbike_id (quan he 1-1) va bat Row Level Security. Xe cu chua co dong nao: vao Sua xe de bo sung.
+-- 2026-10-09: feature/vehicle-condition thêm bảng mới vehicleconditionassessment, tạo thủ công trên Supabase (không để JPA tự tạo) để có khóa ngoại ON DELETE CASCADE tới motorbike(productid), UNIQUE motorbike_id (quan hệ 1-1) và bật Row Level Security. Xe cũ chưa có dòng nào: vào Sửa xe để bổ sung.
 CREATE TABLE IF NOT EXISTS vehicleconditionassessment (
                                                           assessmentid          VARCHAR(255) PRIMARY KEY,
     enginerating          VARCHAR(255) NOT NULL,
@@ -48,12 +48,12 @@ CREATE TABLE IF NOT EXISTS vehicleconditionassessment (
     );
 ALTER TABLE vehicleconditionassessment ENABLE ROW LEVEL SECURITY;
 
--- 2026-10-09: fix/hardening bat Row Level Security cho moi bang trong schema public (DO block lap qua pg_tables), ung dung ket noi bang vai postgres nen khong bi anh huong. Bang JPA tao moi sau nay can chay lai khoi nay.
--- 2026-10-09: fix/hardening them UNIQUE (accountid, productid) cho productreview.
+-- 2026-10-09: fix/hardening bật Row Level Security cho mọi bảng trong schema public (DO block lặp qua pg_tables), ứng dụng kết nối bằng vai postgres nên không bị ảnh hưởng. Bảng JPA tạo mới sau này cần chạy lại khối này.
+-- 2026-10-09: fix/hardening thêm UNIQUE (accountid, productid) cho productreview.
 
 ALTER TABLE productreview ADD CONSTRAINT uq_productreview_account_product UNIQUE (accountid, productid);
--- 2026-10-10: feature/sales-report khong doi CSDL (chi doc bang orders, orderitem, product) - 3.24 bao cao doanh thu cho Admin.
--- 2026-10-10: feature/compare khong doi CSDL (chi doc xe, anh xe, danh gia tinh trang cua Nhom 2) - 3.8 so sanh xe.
--- 2026-10-10: feature/vehicle-profile them bang moi vehicleprofile (JPA tu tao khi chay lan dau, khong co ALTER nao tren bang cu) - 3.15 ho so xe cua khach (biet danh, hang, dong xe).
+-- 2026-10-10: feature/sales-report không đổi CSDL (chỉ đọc bảng orders, orderitem, product) - 3.24 báo cáo doanh thu cho Admin.
+-- 2026-10-10: feature/compare không đổi CSDL (chỉ đọc xe, ảnh xe, đánh giá tình trạng của Nhóm 2) - 3.8 so sánh xe.
+-- 2026-10-10: feature/vehicle-profile thêm bảng mới vehicleprofile (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ) - 3.15 hồ sơ xe của khách (biệt danh, hãng, dòng xe).
 
--- 2026-10-11: bat lai RLS cho bang vehicleprofile (JPA tao moi), chay lai khoi DO block o tren.
+-- 2026-10-11: bật lại RLS cho bảng vehicleprofile (JPA tạo mới), chạy lại khối DO block ở trên.

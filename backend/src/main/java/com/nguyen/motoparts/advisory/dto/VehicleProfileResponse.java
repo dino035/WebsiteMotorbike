@@ -5,7 +5,7 @@ import com.nguyen.motoparts.vehicle.entity.VehicleModel;
 
 import java.time.LocalDateTime;
 
-/** Một hồ sơ xe. label là tên hiển thị sẵn: "Xe đi làm (Honda Wave Alpha 2015)", hoặc chỉ "Honda Wave Alpha 2015" khi không có biệt danh. */
+/** Một hồ sơ xe. label là tên hiển thị sẵn: "Xe đi làm (Honda Wave Alpha 2015)", hoặc chỉ "Honda Wave Alpha 2015" khi hồ sơ cũ không có biệt danh. */
 public record VehicleProfileResponse(String profileId, String nickname, String vehicleModelId, String brand, String model,
                                      int registrationYear, String label, LocalDateTime createdAt) {
 

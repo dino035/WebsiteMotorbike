@@ -18,6 +18,7 @@ public interface ChatSessionRepository extends JpaRepository<ChatSession, String
     @Query("select s from ChatSession s where s.sessionId = :id and s.user.accountId = :accountId")
     Optional<ChatSession> findOwned(@Param("id") String id, @Param("accountId") String accountId);
 
+    /** Các cuộc trò chuyện của một khách, mới nhất trước. */
     @Query("select s from ChatSession s where s.user.accountId = :accountId order by s.startedAt desc, s.sessionId desc")
     List<ChatSession> findMine(@Param("accountId") String accountId, Pageable pageable);
 

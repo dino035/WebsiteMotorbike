@@ -123,6 +123,7 @@ class VnpayOrderExpiryTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart() {
         SparePart p = new SparePart();
         p.setName("Phu tung exp " + UUID.randomUUID().toString().substring(0, 6));
@@ -130,7 +131,7 @@ class VnpayOrderExpiryTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -250,6 +251,7 @@ class VnpayOrderExpiryTest {
 
     // ------------------------------------------------------------------ tests
 
+    /** Đơn VNPay không trả tiền bị tự hủy, khách được báo và người khác mua được chiếc xe vừa nhả. */
     @Test
     void unpaidVnpayOrderIsCancelledAndTheMotorbikeGoesBackOnSale() throws Exception {
         Customer c = register();
@@ -270,7 +272,6 @@ class VnpayOrderExpiryTest {
         assertEquals("AVAILABLE", productStatus(bike.getProductId()), "xe được mở bán lại");
         assertEquals(1, notificationsContaining(c, "tự động hủy"), "khách được báo vì sao đơn bị hủy");
 
-        // khách khác mua được chiếc xe vừa được nhả
         Customer other = register();
         place(other, bike.getProductId(), "COD", false);
         assertEquals("SOLD", productStatus(bike.getProductId()));
@@ -339,12 +340,13 @@ class VnpayOrderExpiryTest {
         assertEquals("CONFIRMED", order(c, orderId).get("status").asText());
     }
 
+    /** Lần trả tiền thất bại (khách hủy trên cổng) vẫn bị hủy đơn khi liên kết hết hiệu lực. */
     @Test
     void aFailedPaymentAttemptStillExpiresOnceTheLinkIsDead() throws Exception {
         Customer c = register();
         String orderId = vnpayPartOrder(c);
         String txnRef = txnRefOf(c, orderId);
-        assertEquals(200, paymentReturn(callback(txnRef, "100000", "24")).getResponse().getStatus());   // khách hủy trên cổng
+        assertEquals(200, paymentReturn(callback(txnRef, "100000", "24")).getResponse().getStatus());
         assertEquals("FAILED", order(c, orderId).get("payment").get("status").asText());
 
         LocalDateTime now = LocalDateTime.now();
@@ -354,17 +356,19 @@ class VnpayOrderExpiryTest {
         assertEquals("CANCELLED", order(c, orderId).get("status").asText());
     }
 
+    /**
+     * Khách vừa thử lại thì chưa hủy dù đã quá hạn giữ đơn (có thể đang nhập OTP); chỉ hủy sau khi liên kết hết hạn (15
+     * phút) cộng thời gian chờ IPN (2 phút).
+     */
     @Test
     void aRecentRetryKeepsTheOrderUntilItsLinkExpires() throws Exception {
         Customer c = register();
         String orderId = vnpayPartOrder(c);
-        LocalDateTime base = LocalDateTime.now();   // lần thử lại diễn ra "bây giờ", đơn đặt trước đó
+        LocalDateTime base = LocalDateTime.now();
         txnRefOf(c, orderId);
 
-        // quá hạn giữ đơn nhưng liên kết vừa tạo còn sống: khách có thể đang nhập OTP, không được hủy
         assertFalse(service.expireIfStillUnpaid(orderId, base.plusMinutes(HOLD + 1)));
         assertEquals("PENDING", order(c, orderId).get("status").asText());
-        // liên kết hết hạn (15 phút) cộng thời gian chờ IPN (2 phút) rồi mới hủy
         assertFalse(service.expireIfStillUnpaid(orderId, base.plusMinutes(15 + 1)));
         assertTrue(service.expireIfStillUnpaid(orderId, base.plusMinutes(15 + 3)));
         assertEquals("CANCELLED", order(c, orderId).get("status").asText());
@@ -394,6 +398,10 @@ class VnpayOrderExpiryTest {
         assertEquals("CANCELLED", order(b, second).get("status").asText());
     }
 
+    /**
+     * Tiền về đúng lúc đơn bị tự hủy vẫn cho kết quả nhất quán: hủy trước thì cửa hàng thấy đơn hủy đã nhận tiền để
+     * hoàn, trả trước thì đơn không bị hủy.
+     */
     @Test
     void paymentArrivingWhileTheOrderExpiresLeavesAConsistentState() throws Exception {
         for (int round = 0; round < 8; round++) {
@@ -402,7 +410,7 @@ class VnpayOrderExpiryTest {
             String orderId = place(c, bike.getProductId(), "VNPAY", false);
             String txnRef = txnRefOf(c, orderId);
             Map<String, String> success = callback(txnRef, "15000000", "00");
-            LocalDateTime late = LocalDateTime.now().plusMinutes(HOLD + 30);   // đơn và liên kết đều đã quá hạn
+            LocalDateTime late = LocalDateTime.now().plusMinutes(HOLD + 30);
 
             ExecutorService pool = Executors.newFixedThreadPool(2);
             CountDownLatch ready = new CountDownLatch(2);
@@ -426,12 +434,10 @@ class VnpayOrderExpiryTest {
             JsonNode o = order(c, orderId);
             assertEquals("PAID", o.get("payment").get("status").asText(), "tiền VNPay đã nhận thì phải được ghi nhận");
             if (cancelled) {
-                // hủy trước, tiền về sau: cửa hàng phải thấy đơn hủy đã nhận tiền để hoàn
                 assertEquals("CANCELLED", o.get("status").asText());
                 assertEquals("AVAILABLE", productStatus(bike.getProductId()));
                 assertEquals(1, notificationsContaining(c, "hoàn tiền"), "báo khách sẽ được hoàn tiền");
             } else {
-                // trả tiền trước: đơn không bị hủy, xe vẫn được giữ cho khách
                 assertEquals("PENDING", o.get("status").asText());
                 assertEquals("SOLD", productStatus(bike.getProductId()));
             }

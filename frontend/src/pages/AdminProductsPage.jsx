@@ -7,6 +7,7 @@ import './AdminProducts.css';
 
 const PAGE_SIZE = 20;
 
+/** Admin: danh sách sản phẩm, lọc theo loại, phân trang, xóa. */
 export default function AdminProductsPage() {
     const [type, setType] = useState('');       // '' | 'motorbike' | 'sparepart'
     const [page, setPage] = useState(0);
@@ -42,12 +43,14 @@ export default function AdminProductsPage() {
         };
     }, [type, page, reloadKey]);
 
+    /** Đổi loại sản phẩm đang lọc. */
     function handleTypeChange(e) {
         setType(e.target.value);
         setPage(0);
         setMessage('');
     }
 
+    /** Xóa một sản phẩm sau khi hỏi lại. */
     function handleDelete(product) {
         const ok = window.confirm(`Xóa "${product.name}"? Thao tác này không hoàn lại được.`);
         if (!ok) return;

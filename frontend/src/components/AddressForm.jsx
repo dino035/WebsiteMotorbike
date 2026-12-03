@@ -26,6 +26,10 @@ export default function AddressForm({ initial = EMPTY_ADDRESS, forceDefault = fa
 
     const setField = (name) => (e) => setValues((v) => ({ ...v, [name]: e.target.value }))
 
+    /**
+     * Gửi biểu mẫu địa chỉ. Lỗi theo ô được hiện dưới từng ô; khung chung chỉ dành cho lỗi không thuộc ô nào (ví dụ số
+     * điện thoại sai dạng).
+     */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
@@ -36,7 +40,6 @@ export default function AddressForm({ initial = EMPTY_ADDRESS, forceDefault = fa
         } catch (err) {
             const errors = err.response?.data?.errors ?? {}
             setFieldErrors(errors)
-            // Lỗi theo ô đã hiện dưới từng ô; khung chung chỉ dành cho lỗi không thuộc ô nào (ví dụ số điện thoại sai dạng).
             setError(Object.keys(errors).length > 0 ? '' : apiError(err, 'Không lưu được địa chỉ.'))
             setSubmitting(false)
         }

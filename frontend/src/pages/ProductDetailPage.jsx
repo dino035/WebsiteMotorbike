@@ -9,6 +9,7 @@ import './ProductDetailPage.css';
 const priceFormat = new Intl.NumberFormat('vi-VN', {style: 'currency', currency: 'VND'});
 const numberFormat = new Intl.NumberFormat('vi-VN');
 
+/** Trang chi tiết một sản phẩm. */
 export default function ProductDetailPage() {
     const {id} = useParams();
     const [result, setResult] = useState({id: null, product: null, error: ''});
@@ -91,6 +92,7 @@ export default function ProductDetailPage() {
     );
 }
 
+/** Ảnh lớn của sản phẩm và các ảnh nhỏ để chọn. */
 function PhotoGallery({photos, name}) {
     const [selected, setSelected] = useState(0);
 
@@ -121,6 +123,7 @@ function PhotoGallery({photos, name}) {
     );
 }
 
+/** Lập bảng thông số theo loại sản phẩm. */
 function buildSpecs(product) {
     if (product.motorbike) {
         const m = product.motorbike;

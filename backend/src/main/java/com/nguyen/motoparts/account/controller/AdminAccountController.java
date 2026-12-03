@@ -26,6 +26,7 @@ public class AdminAccountController {
         this.service = service;
     }
 
+    /** API: Admin xem danh sách tài khoản khách, tìm theo email, lọc theo trạng thái, phân trang (tối đa 50 dòng). */
     @GetMapping
     public PageResponse<AccountRow> list(
             @RequestParam(name = "q", required = false) String q,
@@ -35,6 +36,7 @@ public class AdminAccountController {
         return service.list(q, status, Math.max(page, 0), Math.min(Math.max(size, 1), 50));
     }
 
+    /** API: Admin khóa một tài khoản; thân yêu cầu có thể bỏ trống (không lý do, không ép khóa). */
     @PostMapping("/{accountId}/lock")
     public AccountRow lock(@AuthenticationPrincipal AuthUser admin, @PathVariable String accountId,
                            @Valid @RequestBody(required = false) LockRequest request) {
@@ -42,6 +44,7 @@ public class AdminAccountController {
         return service.lock(admin.accountId(), accountId, r.reason(), r.force());
     }
 
+    /** API: Admin mở khóa một tài khoản. */
     @PostMapping("/{accountId}/unlock")
     public AccountRow unlock(@PathVariable String accountId) {
         return service.unlock(accountId);

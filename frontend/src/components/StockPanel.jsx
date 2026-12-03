@@ -31,6 +31,7 @@ export default function StockPanel({ productId, onChange }) {
         };
     }, [productId]);
 
+    /** Ghi một phiếu nhập hàng rồi báo cho form cha cập nhật. */
     function handleReceive(e) {
         e.preventDefault();
         setSaving(true);

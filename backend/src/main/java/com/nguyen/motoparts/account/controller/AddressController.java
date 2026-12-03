@@ -30,28 +30,33 @@ public class AddressController {
         this.service = service;
     }
 
+    /** API: danh sách địa chỉ của khách đang đăng nhập. */
     @GetMapping
     public List<AddressResponse> list(@AuthenticationPrincipal AuthUser user) {
         return service.list(user.accountId());
     }
 
+    /** API: thêm địa chỉ mới cho khách đang đăng nhập. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public AddressResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody AddressRequest request) {
         return service.create(user.accountId(), request);
     }
 
+    /** API: sửa một địa chỉ của khách. */
     @PutMapping("/{addressId}")
     public AddressResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable String addressId,
                                   @Valid @RequestBody AddressRequest request) {
         return service.update(user.accountId(), addressId, request);
     }
 
+    /** API: đặt một địa chỉ làm mặc định. */
     @PostMapping("/{addressId}/default")
     public AddressResponse setDefault(@AuthenticationPrincipal AuthUser user, @PathVariable String addressId) {
         return service.setDefault(user.accountId(), addressId);
     }
 
+    /** API: xóa một địa chỉ của khách. */
     @DeleteMapping("/{addressId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable String addressId) {

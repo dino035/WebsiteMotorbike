@@ -7,14 +7,14 @@ import { NotificationContext } from './notification-context.js'
 const POLL_MS = 60_000
 
 /**
- * Giữ số thông báo chưa đọc cho thanh menu. Tải lại khi đổi trang (đặt hàng xong, gửi bảo hành xong... sẽ có
- * thông báo mới) và mỗi phút một lần để thông báo do Admin xử lý hiện ra mà khách không cần tải lại trang.
+ * Giữ số thông báo chưa đọc cho thanh menu. Tải lại khi đổi trang (đặt hàng xong, gửi bảo hành xong... sẽ có thông báo
+ * mới) và mỗi phút một lần để thông báo do Admin xử lý hiện ra mà khách không cần tải lại trang. Đăng xuất hoặc đổi tài
+ * khoản thì số của người trước biến mất ngay.
  */
 export default function NotificationProvider({ children }) {
     const { token, logout } = useAuth()
     const { pathname } = useLocation()
     const [stored, setStored] = useState({ token: null, count: 0 })
-    // Đăng xuất (hoặc đổi tài khoản) thì số của người trước biến mất ngay.
     const unreadCount = stored.token === token ? stored.count : 0
 
     const refresh = useCallback(

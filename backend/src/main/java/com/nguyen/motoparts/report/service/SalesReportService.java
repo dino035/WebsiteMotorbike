@@ -57,6 +57,11 @@ public class SalesReportService {
         this.productRepository = productRepository;
     }
 
+    /**
+     * Báo cáo bán hàng trong khoảng ngày (có khoảng mặc định và giới hạn tối đa). Lấy theo khoảng nửa mở, từ 00:00 ngày
+     * bắt đầu đến trước 00:00 của ngày sau ngày kết thúc, để không rơi đơn đặt vào phần giây cuối ngày. Giá trị đơn
+     * trung bình làm tròn tới đồng ngay ở máy chủ để quy tắc làm tròn nằm một chỗ và vẫn là BigDecimal.
+     */
     public SalesReportResponse sales(LocalDate from, LocalDate to) {
         LocalDate end = (to == null) ? LocalDate.now() : to;
         LocalDate start = (from == null) ? end.minusDays(DEFAULT_DAYS - 1L) : from;
@@ -68,8 +73,6 @@ public class SalesReportService {
             throw new BadRequestException("Khoảng xem tối đa " + MAX_DAYS + " ngày.");
         }
 
-        // Nửa mở: lấy từ 00:00:00 ngày bắt đầu đến trước 00:00:00 của ngày sau ngày kết thúc, để không rơi đơn
-        // đặt vào những phần giây cuối ngày.
         LocalDateTime fromTime = start.atStartOfDay();
         LocalDateTime toTime = end.plusDays(1).atStartOfDay();
 
@@ -83,7 +86,6 @@ public class SalesReportService {
             totalRevenue = totalRevenue.add(row.revenue());
         }
 
-        // Làm tròn tới đồng. Chia ở đây chứ không ở React để quy tắc làm tròn nằm một chỗ và vẫn là BigDecimal.
         BigDecimal averageOrderValue = (orderCount == 0)
                 ? BigDecimal.ZERO
                 : totalRevenue.divide(BigDecimal.valueOf(orderCount), 0, RoundingMode.HALF_UP);
@@ -93,8 +95,8 @@ public class SalesReportService {
     }
 
     /**
-     * Gộp các đơn theo ngày. Duyệt hết khoảng ngày chứ không duyệt kết quả truy vấn, để ngày không có đơn vẫn có
-     * một dòng giá trị 0 — nếu không biểu đồ sẽ nhảy ngày và người xem tưởng hệ thống mất dữ liệu.
+     * Gộp các đơn theo ngày. Duyệt hết khoảng ngày chứ không duyệt kết quả truy vấn, để ngày không có đơn vẫn có một
+     * dòng giá trị 0 (nếu không biểu đồ sẽ nhảy ngày và người xem tưởng mất dữ liệu). Đơn cũ có thể trống tổng tiền.
      */
     private List<DailyRevenueRow> daily(LocalDate from, LocalDate to, List<Object[]> rows) {
         Map<LocalDate, Long> counts = new HashMap<>();
@@ -102,7 +104,6 @@ public class SalesReportService {
         for (Object[] row : rows) {
             LocalDate date = ((LocalDateTime) row[0]).toLocalDate();
             counts.merge(date, 1L, Long::sum);
-            // totalAmount không có nullable = false nên đơn cũ có thể trống.
             sums.merge(date, row[1] == null ? BigDecimal.ZERO : (BigDecimal) row[1], BigDecimal::add);
         }
 
@@ -150,15 +151,14 @@ public class SalesReportService {
     }
 
     /**
-     * Số lượng và tổng giá sản phẩm theo loại và trạng thái tại thời điểm xem, không theo khoảng ngày: hệ thống
-     * không lưu lịch sử tồn kho nên không dựng lại được tình trạng của quá khứ. Tổng giá là giá niêm yết, không
-     * phải giá vốn — hệ thống không lưu giá nhập.
+     * Số lượng và tổng giá sản phẩm theo loại và trạng thái tại thời điểm xem, không theo khoảng ngày: báo cáo không
+     * dựng lại tình trạng của quá khứ. Tổng giá là giá niêm yết, không phải giá vốn vì hệ thống không lưu giá nhập.
+     * Nhãn loại viết tay vì truy vấn trả về lớp chứ không trả về entity; phải khớp getProductType() của Motorbike và
+     * SparePart.
      */
     private List<InventoryRow> inventory() {
         List<InventoryRow> inventory = new ArrayList<>();
         for (Object[] row : productRepository.countByTypeAndStatus()) {
-            // Nhãn viết tay vì truy vấn trả về lớp chứ không trả về entity; phải khớp với Motorbike.getProductType()
-            // và SparePart.getProductType().
             String typeLabel = Motorbike.class.equals(row[0]) ? "Xe máy" : "Phụ tùng";
             ProductStatus status = (ProductStatus) row[1];
             BigDecimal totalValue = row[3] == null ? BigDecimal.ZERO : (BigDecimal) row[3];

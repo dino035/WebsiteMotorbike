@@ -6,6 +6,7 @@ import { apiError } from '../utils/apiError.js';
 import { formatDateTime } from '../utils/format.js';
 import './ProductReviews.css';
 
+/** Đánh giá của một sản phẩm: danh sách, điểm trung bình và biểu mẫu gửi đánh giá. */
 export default function ProductReviews({ productId }) {
     const { token } = useAuth();
 
@@ -38,6 +39,7 @@ export default function ProductReviews({ productId }) {
         };
     }, [productId, reloadKey]);
 
+    /** Gửi đánh giá rồi tải lại danh sách từ máy chủ. */
     function handleSubmit(event) {
         event.preventDefault();
         setFormError('');
@@ -51,7 +53,7 @@ export default function ProductReviews({ productId }) {
             .then(() => {
                 setDone(true);
                 setComment('');
-                setReloadKey((key) => key + 1);   // tải lại danh sách từ server
+                setReloadKey((key) => key + 1);
             })
             .catch((err) => setFormError(apiError(err, 'Không gửi được đánh giá.')))
             .finally(() => setSending(false));
@@ -142,6 +144,7 @@ export default function ProductReviews({ productId }) {
     );
 }
 
+/** Hiện số sao. */
 function Stars({ value }) {
     return <span className="reviews__stars">{'★'.repeat(value)}{'☆'.repeat(5 - value)}</span>;
 }

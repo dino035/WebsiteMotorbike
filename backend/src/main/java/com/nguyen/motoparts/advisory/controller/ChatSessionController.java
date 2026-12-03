@@ -31,6 +31,7 @@ public class ChatSessionController {
         this.service = service;
     }
 
+    /** API: tạo cuộc trò chuyện mới, có thể gắn với một hồ sơ xe. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ChatSessionResponse create(@AuthenticationPrincipal AuthUser user,
@@ -38,16 +39,19 @@ public class ChatSessionController {
         return service.create(user.accountId(), request == null ? null : request.profileId());
     }
 
+    /** API: danh sách cuộc trò chuyện của khách. */
     @GetMapping
     public List<ChatSessionSummary> list(@AuthenticationPrincipal AuthUser user) {
         return service.listMine(user.accountId());
     }
 
+    /** API: nội dung một cuộc trò chuyện của khách. */
     @GetMapping("/{sessionId}")
     public ChatSessionResponse detail(@AuthenticationPrincipal AuthUser user, @PathVariable String sessionId) {
         return service.getMine(user.accountId(), sessionId);
     }
 
+    /** API: khách gửi câu hỏi và nhận câu trả lời của trợ lý. */
     @PostMapping("/{sessionId}/messages")
     public SendMessageResponse send(@AuthenticationPrincipal AuthUser user, @PathVariable String sessionId,
                                     @Valid @RequestBody SendMessageRequest request) {

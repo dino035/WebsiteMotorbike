@@ -19,6 +19,7 @@ const ITEMS = [
     ['electricalRating', 'Điện'],
 ]
 
+/** Hiển thị tình trạng xe: điểm, từng hạng mục và lời khuyên sửa chữa. */
 export default function ConditionReport({ condition }) {
     if (!condition) return null
 

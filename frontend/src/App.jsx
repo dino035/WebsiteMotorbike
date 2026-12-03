@@ -35,6 +35,9 @@ import VnpayReturnPage from './pages/VnpayReturnPage.jsx'
 import ComparePage from './pages/ComparePage.jsx'
 import AdminReportsPage from './pages/AdminReportsPage.jsx'
 
+/**
+ * Khai báo các đường dẫn của ứng dụng; trang cần đăng nhập hoặc quyền Admin được bọc bằng RequireAuth, RequireAdmin.
+ */
 export default function App() {
   return (
       <Routes>

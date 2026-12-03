@@ -31,6 +31,7 @@ export default function ResetPasswordPage() {
 
     const setField = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }))
 
+    /** Đặt mật khẩu mới. */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
@@ -91,6 +92,7 @@ export default function ResetPasswordPage() {
     )
 }
 
+/** Thông báo liên kết đặt lại mật khẩu không dùng được. */
 function InvalidLink({ text, retry = false }) {
     return (
         <section className="login">

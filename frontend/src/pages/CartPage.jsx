@@ -5,15 +5,18 @@ import { apiError } from '../utils/apiError.js'
 import { formatPrice, formatDateTime } from '../utils/format.js'
 import './CartPage.css'
 
+/**
+ * Trang giỏ hàng. Mở trang thì tải giỏ mới nhất; backend gỡ hoặc giảm số lượng các dòng không còn đủ điều kiện và báo
+ * trong notices. Ô số lượng đặt key theo số lượng để sau khi cập nhật được dựng lại với số mới.
+ */
 export default function CartPage() {
     const { cart, refresh, updateQuantity, remove } = useCart()
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
-    const [notices, setNotices] = useState([])   // dòng vừa bị gỡ vì hết hàng / xe đã có người khác giữ
+    const [notices, setNotices] = useState([])   // thông báo dòng bị gỡ hoặc bị giảm số lượng
     const [actionError, setActionError] = useState('')
     const [busyId, setBusyId] = useState(null)
 
-    // Mở trang: tải giỏ mới nhất. Backend gỡ dòng không còn khả dụng và báo trong notices.
     useEffect(() => {
         let ignore = false
         refresh()
@@ -23,6 +26,7 @@ export default function CartPage() {
         return () => { ignore = true }
     }, [refresh])
 
+    /** Chạy một thao tác trên dòng giỏ hàng và hiện thông báo trả về. */
     async function run(cartItemId, action) {
         setBusyId(cartItemId)
         setActionError('')
@@ -39,6 +43,7 @@ export default function CartPage() {
     // Số tối đa của một dòng: 99 và không quá số còn trong kho (phụ tùng)
     const maxFor = (line) => Math.min(99, line.stockQuantity ?? 99)
 
+    /** Đổi số lượng một dòng trong giới hạn cho phép. */
     const changeQuantity = (line, value) => {
         const n = Math.min(maxFor(line), Math.max(1, Number.parseInt(value, 10) || 1))
         if (n !== line.quantity) run(line.cartItemId, () => updateQuantity(line.cartItemId, n))
@@ -101,7 +106,6 @@ export default function CartPage() {
                                             <div className="stepper">
                                                 <button type="button" aria-label="Giảm" disabled={busy || line.quantity <= 1}
                                                         onClick={() => changeQuantity(line, line.quantity - 1)}>−</button>
-                                                {/* key theo số lượng: sau khi cập nhật ô nhập được dựng lại với số mới */}
                                                 <input key={line.quantity} type="number" min="1" max={maxFor(line)}
                                                        defaultValue={line.quantity} disabled={busy}
                                                        aria-label={`Số lượng ${line.name}`}

@@ -3,7 +3,7 @@ package com.nguyen.motoparts.account.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Thêm hoặc sửa một địa chỉ (đặc tả: houseNumber, street, district, city; thêm người nhận từ bản JSP). */
+/** Dữ liệu thêm hoặc sửa một địa chỉ: người nhận, số điện thoại, số nhà, đường, quận/huyện, tỉnh/thành. */
 public record AddressRequest(
         @NotBlank(message = "Vui lòng nhập họ tên người nhận.")
         @Size(max = 100, message = "Họ tên người nhận quá dài (tối đa 100 ký tự).")

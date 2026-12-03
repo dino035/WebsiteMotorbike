@@ -42,7 +42,10 @@ public class AuthService {
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
-    /** Đăng ký tài khoản khách (CUSTOMER). Admin không đăng ký qua API công khai. */
+    /**
+     * Đăng ký tài khoản khách (CUSTOMER). Admin không đăng ký qua API công khai. Nếu hai yêu cầu cùng email chạy song
+     * song thì ràng buộc unique chặn yêu cầu thứ hai.
+     */
     @Transactional
     public AuthResponse register(RegisterRequest req) {
         PasswordPolicy.requireFitsBcrypt(req.password());
@@ -54,16 +57,18 @@ public class AuthService {
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            // Hai yêu cầu đăng ký cùng email chạy song song: ràng buộc unique chặn bản thứ hai.
             throw new ConflictException("Email này đã được đăng ký.");
         }
         return toResponse(user);
     }
 
+    /**
+     * Đăng nhập. Luôn so khớp mật khẩu (kể cả khi email không tồn tại) và báo lỗi chung để không lộ email nào đã đăng
+     * ký; tài khoản bị khóa thì từ chối.
+     */
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest req) {
         User user = userRepository.findByEmailIgnoreCase(normalize(req.email())).orElse(null);
-        // Luôn so khớp mật khẩu (kể cả khi không có user) và dùng một thông báo chung để không lộ email nào tồn tại.
         boolean ok = passwordEncoder.matches(req.password(), user != null ? user.getPasswordHash() : dummyHash);
         if (user == null || !ok) {
             throw new BadCredentialsException(BAD_LOGIN);
@@ -74,6 +79,7 @@ public class AuthService {
         return toResponse(user);
     }
 
+    /** Thông tin tài khoản đang đăng nhập. */
     @Transactional(readOnly = true)
     public UserInfo me(String accountId) {
         User user = userRepository.findById(accountId)

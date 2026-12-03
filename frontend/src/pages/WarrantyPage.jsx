@@ -7,6 +7,7 @@ import { formatDateTime } from '../utils/format.js'
 import './OrderPages.css'
 import './WarrantyPages.css'
 
+/** Tải cùng lúc danh sách sản phẩm được bảo hành và các yêu cầu đã gửi. */
 const fetchAll = () => Promise.all([client.get('/warranty-requests/options'), client.get('/warranty-requests')])
     .then(([options, requests]) => ({ options: options.data, requests: requests.data }))
 
@@ -21,6 +22,7 @@ export default function WarrantyPage() {
     const [selected, setSelected] = useState(null)   // orderItemId đang soạn yêu cầu
     const [notice, setNotice] = useState('')
 
+    /** Lỗi khi tải trang: hết phiên thì đăng xuất, lỗi khác hiện thông báo. */
     const handleLoadError = useCallback((err) => {
         if (err.response?.status === 401) logout()
         else setError(apiError(err, 'Không tải được trang bảo hành.'))
@@ -34,11 +36,15 @@ export default function WarrantyPage() {
         return () => { ignore = true }
     }, [handleLoadError])
 
+    /**
+     * Gửi xong yêu cầu thì báo mã và tải lại: sản phẩm vừa gửi chuyển sang "Đang chờ xử lý", yêu cầu mới hiện trong
+     * danh sách.
+     */
     async function submitted(created) {
         setSelected(null)
         setNotice(`Đã gửi yêu cầu bảo hành #${created.shortCode}. Cửa hàng sẽ xem xét và thông báo kết quả.`)
         try {
-            setData(await fetchAll())   // tải lại: sản phẩm vừa gửi chuyển sang "Đang chờ xử lý", yêu cầu mới hiện trong danh sách
+            setData(await fetchAll())
         } catch (err) {
             handleLoadError(err)
         }
@@ -125,6 +131,7 @@ export default function WarrantyPage() {
     )
 }
 
+/** Biểu mẫu gửi yêu cầu bảo hành cho một sản phẩm. */
 function WarrantyForm({ orderItemId, onDone, onCancel, logout }) {
     const [description, setDescription] = useState('')
     const [attachmentUrl, setAttachmentUrl] = useState('')
@@ -132,6 +139,7 @@ function WarrantyForm({ orderItemId, onDone, onCancel, logout }) {
     const [fieldErrors, setFieldErrors] = useState({})
     const [submitting, setSubmitting] = useState(false)
 
+    /** Kiểm tra rồi gửi yêu cầu bảo hành. */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')

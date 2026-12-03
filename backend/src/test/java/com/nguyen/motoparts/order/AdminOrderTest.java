@@ -101,6 +101,7 @@ class AdminOrderTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart(String price) {
         SparePart p = new SparePart();
         p.setName("Phu tung adm " + UUID.randomUUID().toString().substring(0, 6));
@@ -108,7 +109,7 @@ class AdminOrderTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -403,13 +404,13 @@ class AdminOrderTest {
         assertEquals(400, adminPost(admin, "/api/admin/installations/" + ids[1] + "/action", Map.of()).getResponse().getStatus());
     }
 
+    /** Hủy và đổi lịch lắp đặt đúng quy tắc: cùng ngày, ngày quá khứ, ngày quá xa đều bị từ chối. */
     @Test
     void installationCanBeCancelledOrRescheduledWithinTheRules() throws Exception {
         String admin = adminToken();
         LocalDate date = randomFutureDate();
         String[] ids = installOrder(register(), admin, date);
 
-        // đổi lịch: cùng ngày, ngày quá khứ, ngày quá xa đều bị từ chối
         assertEquals(400, adminPost(admin, "/api/admin/installations/" + ids[1] + "/action",
                 Map.of("action", "RESCHEDULE", "newDate", date.toString())).getResponse().getStatus());
         assertEquals(400, adminPost(admin, "/api/admin/installations/" + ids[1] + "/action",
@@ -419,7 +420,7 @@ class AdminOrderTest {
         assertEquals(400, adminPost(admin, "/api/admin/installations/" + ids[1] + "/action",
                 Map.of("action", "RESCHEDULE")).getResponse().getStatus());
 
-        LocalDate newDate = randomFutureDate();   // ngày đang dùng đã có 1 lịch nên không bị chọn lại
+        LocalDate newDate = randomFutureDate();
         MvcResult r = adminPost(admin, "/api/admin/installations/" + ids[1] + "/action",
                 Map.of("action", "RESCHEDULE", "newDate", newDate.toString()));
         assertEquals(200, r.getResponse().getStatus(), r.getResponse().getContentAsString(StandardCharsets.UTF_8));
@@ -431,11 +432,11 @@ class AdminOrderTest {
         assertEquals("CANCELLED", adminOrder(admin, ids[0]).get("order").get("installation").get("status").asText());
     }
 
+    /** Không đổi được sang ngày đã kín (tối đa 5 lượt mỗi ngày). */
     @Test
     void reschedulingToAFullDayIsRefused() throws Exception {
         String admin = adminToken();
         LocalDate full = randomFutureDate();
-        // làm đầy ngày full (tối đa 5 lượt)
         for (int i = 0; i < 6; i++) {
             Customer c = register();
             addToCart(c, newPart("10000").getProductId(), 1);
@@ -451,7 +452,7 @@ class AdminOrderTest {
         }
         assertEquals(5, installationRepository.countByPreferredDateAndStatusNot(full, InstallationStatus.CANCELLED));
 
-        LocalDate other = randomFutureDate();   // ngày full đã kín nên không bị chọn lại
+        LocalDate other = randomFutureDate();
         String[] ids = installOrder(register(), admin, other);
         MvcResult r = adminPost(admin, "/api/admin/installations/" + ids[1] + "/action",
                 Map.of("action", "RESCHEDULE", "newDate", full.toString()));
@@ -523,6 +524,10 @@ class AdminOrderTest {
         throw new AssertionError("không thấy đơn " + orderId + " trong danh sách");
     }
 
+    /**
+     * Nhãn trạng thái theo hình thức nhận hàng ở mọi nơi hiển thị: nút của Admin, trang chi tiết, danh sách và thông
+     * báo.
+     */
     @Test
     void shippingLabelFollowsTheDeliveryMethodEverywhereItIsShown() throws Exception {
         String admin = adminToken();
@@ -533,7 +538,6 @@ class AdminOrderTest {
             assertEquals(200, setStatus(admin, id, "CONFIRMED").getResponse().getStatus());
         }
 
-        // bước kế tiếp Admin thấy trên nút bấm cũng đã đúng nhãn trước khi chuyển
         assertEquals("Đang giao", adminOrder(admin, deliveryId).get("nextStatuses").get(0).get("label").asText());
         assertEquals("Chờ lấy", adminOrder(admin, pickupId).get("nextStatuses").get(0).get("label").asText());
 
@@ -543,13 +547,11 @@ class AdminOrderTest {
             assertEquals("SHIPPING", read(r).get("order").get("status").asText(), "mã trạng thái không đổi");
         }
 
-        // trang chi tiết của Admin và của khách
         assertEquals("Đang giao", adminOrder(admin, deliveryId).get("order").get("statusLabel").asText());
         assertEquals("Chờ lấy", adminOrder(admin, pickupId).get("order").get("statusLabel").asText());
         assertEquals("Đang giao", customerOrder(c, deliveryId).get("statusLabel").asText());
         assertEquals("Chờ lấy", customerOrder(c, pickupId).get("statusLabel").asText());
 
-        // danh sách của khách và của Admin
         JsonNode mine = read(mvc.perform(auth(get("/api/orders?size=50"), c.token())).andReturn());
         assertEquals("Đang giao", rowOf(mine, deliveryId).get("statusLabel").asText());
         assertEquals("Chờ lấy", rowOf(mine, pickupId).get("statusLabel").asText());
@@ -557,7 +559,6 @@ class AdminOrderTest {
         assertEquals("Đang giao", rowOf(all, deliveryId).get("statusLabel").asText());
         assertEquals("Chờ lấy", rowOf(all, pickupId).get("statusLabel").asText());
 
-        // thông báo gửi cho khách cũng không còn chữ gạch chéo
         JsonNode notes = read(mvc.perform(auth(get("/api/notifications?size=50"), c.token())).andReturn());
         String text = notes.toString();
         assertTrue(text.contains("trạng thái: Đang giao") && text.contains("trạng thái: Chờ lấy"), text);

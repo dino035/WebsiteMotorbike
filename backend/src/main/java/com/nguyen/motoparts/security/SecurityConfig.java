@@ -36,12 +36,17 @@ import java.util.Map;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    /** Băm mật khẩu bằng BCrypt; đọc được cả băm $2a$ của jBCrypt trong WebsiteMotorbike. */
     @Bean
     public PasswordEncoder passwordEncoder() {
-        // Đọc được cả băm $2a$ của jBCrypt trong WebsiteMotorbike.
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Quy tắc truy cập: không session, không CSRF. Đăng ký, đăng nhập, đặt lại mật khẩu mở cho mọi người; đường nhận
+     * kết quả VNPay mở vì tin nhờ chữ ký HMAC; khách chưa đăng nhập được xem sản phẩm và dòng xe; /api/admin/** chỉ
+     * dành cho Admin; còn lại phải đăng nhập.
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter,
                                                    ObjectMapper objectMapper) throws Exception {
@@ -54,9 +59,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/register", "/api/auth/login",
                                 "/api/auth/forgot-password", "/api/auth/reset-password",
                                 "/api/auth/reset-password/validate").permitAll()
-                        // VNPay báo kết quả về: tin nhờ chữ ký HMAC, không nhờ phiên đăng nhập (trình duyệt hay máy chủ VNPay gọi).
                         .requestMatchers(HttpMethod.GET, "/api/payments/vnpay/return", "/api/payments/vnpay/ipn").permitAll()
-                        // Khách chưa đăng nhập được xem sản phẩm.
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/motorbikes/**",
                                 "/api/spare-parts/**", "/api/vehicle-models/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

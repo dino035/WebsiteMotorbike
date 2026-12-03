@@ -33,6 +33,7 @@ export default function AdminWarrantyDetailPage() {
         return () => { ignore = true }
     }, [id, logout])
 
+    /** Duyệt hoặc từ chối yêu cầu bảo hành; từ chối thì bắt buộc có lý do. */
     async function decide(approve) {
         if (!approve && !note.trim()) {
             setActionError('Vui lòng nhập lý do từ chối.')

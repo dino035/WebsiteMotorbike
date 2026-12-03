@@ -24,6 +24,7 @@ public class MailAsyncConfig {
 
     private static final Logger log = LoggerFactory.getLogger(MailAsyncConfig.class);
 
+    /** Bộ luồng gửi email riêng. Hàng đợi đầy thì bỏ email và ghi log; tắt máy chủ thì gửi nốt các email đang chờ. */
     @Bean(name = MAIL_EXECUTOR)
     public Executor mailExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
@@ -33,7 +34,7 @@ public class MailAsyncConfig {
         executor.setQueueCapacity(100);
         executor.setRejectedExecutionHandler((task, pool) ->
                 log.error("Hang doi gui email da day, bo qua mot email"));
-        executor.setWaitForTasksToCompleteOnShutdown(true);   // tắt máy thì gửi nốt các email đang chờ
+        executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(10);
         return executor;
     }

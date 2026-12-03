@@ -257,12 +257,12 @@ class ChatVehicleProfileTest {
         assertEquals(List.of("P3 hợp xe B"), names(result.get("assistantMessage").get("products")));
     }
 
+    /** Câu hỏi xe máy không nêu hãng, dòng hay năm (như "xe số dưới 20 triệu"): hồ sơ xe không được thu hẹp kết quả. */
     @Test
     void motorbikeQuestionsAreNotNarrowedByTheProfile() throws Exception {
         Fixture f = fixture();
         Customer c = register();
         String profileId = profile(c, f.a(), 2015);
-        // câu hỏi xe máy không nêu hãng, dòng hay năm (như "xe số dưới 20 triệu"): hồ sơ xe không được thu hẹp kết quả
         String marker = "XeThuDoi" + unique();
         bike("BikeBrand" + unique(), marker + " không liên quan hồ sơ", 9_000_000);
         llmReturns(new SearchCriteria(SearchCriteria.Intent.SEARCH, SearchCriteria.Kind.MOTORBIKE, marker, null, null, null,

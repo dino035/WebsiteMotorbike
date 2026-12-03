@@ -21,6 +21,10 @@ const EMPTY = {
     odometerAtIntake: '',
 };
 
+/**
+ * Biểu mẫu thêm hoặc sửa xe máy. Khi sửa thì gọi endpoint quản trị chứ không phải /products/{id}: chỉ endpoint này trả
+ * về số khung và số máy, còn endpoint khách cũng gọi được nên cố ý không chứa hai số đó.
+ */
 export default function AdminMotorbikeFormPage() {
     const { productId } = useParams();
     const navigate = useNavigate();
@@ -39,9 +43,6 @@ export default function AdminMotorbikeFormPage() {
 
         let ignore = false;
 
-        // Gọi endpoint quản trị chứ không phải /products/{id}: chỉ endpoint này
-        // mới trả về số khung và số máy. /products/{id} là endpoint khách cũng
-        // gọi được nên cố ý không chứa hai số đó.
         client
             .get(`/admin/motorbikes/${productId}`)
             .then((res) => {
@@ -76,11 +77,13 @@ export default function AdminMotorbikeFormPage() {
         };
     }, [isEdit, productId]);
 
+    /** Cập nhật ô vừa sửa trong biểu mẫu. */
     function handleChange(e) {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
     }
 
+    /** Lưu xe (thêm mới hoặc cập nhật). */
     function handleSubmit(e) {
         e.preventDefault();
         setSaving(true);

@@ -73,10 +73,15 @@ public class AdminInstallationService {
         return requests.stream().map(r -> toRow(r, emails.get(r.getAccountId()))).toList();
     }
 
+    /**
+     * Admin xử lý một lịch lắp đặt còn ở trạng thái đã đặt: đánh dấu đã lắp, hủy hoặc đổi ngày, rồi báo cho khách. Khóa
+     * đơn trước, lịch sau (cùng thứ tự với Admin đổi trạng thái đơn và kết quả VNPay) nên không khóa chéo; mã đơn được
+     * lấy riêng để không nạp lịch vào bộ nhớ đệm trước khi khóa. Hủy lịch thì trừ phí công khỏi tổng đơn và số cần thu.
+     * Đơn đã thu tiền không được trừ vì chưa có luồng hoàn tiền, đơn còn liên kết VNPay hiệu lực với số tiền cũ thì
+     * phải chờ. Đổi ngày thì khóa ngày mới để hai thao tác cùng ngày chạy lần lượt.
+     */
     @Transactional
     public InstallationRow act(String requestId, InstallationActionRequest req) {
-        // Khóa đơn trước, lịch sau: cùng thứ tự với Admin đổi trạng thái đơn và với kết quả VNPay (cũng khóa đơn trước),
-        // nên không giẫm lên nhau và không chờ nhau vòng tròn. Mã đơn lấy riêng để không nạp lịch vào bộ nhớ đệm trước khóa.
         String orderId = repository.findOrderIdByRequestId(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch lắp đặt."));
         orderRepository.findForUpdate(orderId);
@@ -101,7 +106,6 @@ public class AdminInstallationService {
                 Payment payment = paymentRepository.findByOrderId(order.getOrderId()).orElse(null);
                 BigDecimal fee = request.getLaborFee() == null ? BigDecimal.ZERO : request.getLaborFee();
                 if (payment != null && payment.getStatus() == PaymentStatus.PAID) {
-                    // Đã thu tiền thì không trừ: số đã thu và số trên đơn sẽ lệch nhau, mà hoàn tiền chưa có luồng riêng.
                     throw new ConflictException("Đơn hàng đã thu tiền nên chưa thể hủy riêng lịch lắp đặt. Hệ thống chưa có "
                             + "luồng hoàn tiền: nếu khách không cần lắp nữa, hãy liên hệ khách và hoàn lại phí công "
                             + vnd(fee) + " bằng tay.");
@@ -111,9 +115,9 @@ public class AdminInstallationService {
                             + "Hãy thử lại sau vài phút, khi liên kết đó hết hạn.");
                 }
                 request.setStatus(InstallationStatus.CANCELLED);
-                order.recalculateTotal();                 // bỏ phí công khỏi tổng đơn
+                order.recalculateTotal();
                 if (payment != null) {
-                    payment.setAmount(order.getTotalAmount());   // số tiền cần thu (COD hoặc VNPay lần sau) theo tổng mới
+                    payment.setAmount(order.getTotalAmount());
                 }
                 message = "Lịch lắp đặt của đơn hàng #" + code + " đã bị hủy, phí công " + vnd(fee)
                         + " được trừ khỏi đơn. Tổng tiền mới: " + vnd(order.getTotalAmount());
@@ -124,7 +128,7 @@ public class AdminInstallationService {
                 if (newDate.equals(request.getPreferredDate())) {
                     throw new BadRequestException("Lịch hẹn vẫn là ngày này, hãy chọn ngày khác.");
                 }
-                repository.lockDay(newDate.toEpochDay());   // hai thao tác cùng ngày chạy lần lượt
+                repository.lockDay(newDate.toEpochDay());
                 if (repository.countByPreferredDateAndStatusNot(newDate, InstallationStatus.CANCELLED)
                         >= InstallationPolicy.MAX_PER_DAY) {
                     throw new ConflictException("Ngày này đã kín lịch, vui lòng chọn ngày khác.");

@@ -32,6 +32,7 @@ public class PasswordResetMailListener {
         this.emailService = emailService;
     }
 
+    /** Gửi email đặt lại mật khẩu sau khi giao dịch commit, ở luồng riêng; gửi lỗi chỉ ghi log. */
     @Async(MailAsyncConfig.MAIL_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void send(PasswordResetMail mail) {

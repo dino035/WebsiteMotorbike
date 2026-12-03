@@ -3,8 +3,9 @@ import client from '../api/client';
 import './VehicleModelPicker.css';
 
 /**
- * Chọn dòng xe theo 3 bước: hãng → dòng xe → năm.
- * Chọn đủ 3 ô thì gọi onChange({ modelId, brand, model, year }); đổi lại ô phía trên thì gọi onChange(null).
+ * Chọn dòng xe theo 3 bước: hãng, dòng xe, năm. Danh sách hãng tải một lần; chọn hãng thì tải các dòng xe, chọn dòng xe
+ * thì tải các năm. Chọn đủ 3 ô thì gọi onChange({ modelId, brand, model, year }); đổi lại ô phía trên thì gọi
+ * onChange(null).
  */
 export default function VehicleModelPicker({ onChange }) {
     const [brands, setBrands] = useState([]);
@@ -15,7 +16,6 @@ export default function VehicleModelPicker({ onChange }) {
     const [modelId, setModelId] = useState('');
     const [error, setError] = useState('');
 
-    // 1. Tải danh sách hãng một lần khi component xuất hiện
     useEffect(() => {
         let ignore = false;
         client
@@ -31,7 +31,6 @@ export default function VehicleModelPicker({ onChange }) {
         };
     }, []);
 
-    // 2. Chọn hãng xong thì tải các dòng xe của hãng đó
     useEffect(() => {
         if (!brand) return undefined;
         let ignore = false;
@@ -48,7 +47,6 @@ export default function VehicleModelPicker({ onChange }) {
         };
     }, [brand]);
 
-    // 3. Chọn dòng xe xong thì tải các năm
     useEffect(() => {
         if (!brand || !model) return undefined;
         let ignore = false;
@@ -65,6 +63,7 @@ export default function VehicleModelPicker({ onChange }) {
         };
     }, [brand, model]);
 
+    /** Đổi hãng: xóa các lựa chọn phía sau. */
     function handleBrandChange(e) {
         setBrand(e.target.value);
         setModel('');
@@ -75,6 +74,7 @@ export default function VehicleModelPicker({ onChange }) {
         onChange?.(null);
     }
 
+    /** Đổi dòng xe: xóa năm đã chọn. */
     function handleModelChange(e) {
         setModel(e.target.value);
         setModelId('');
@@ -83,6 +83,7 @@ export default function VehicleModelPicker({ onChange }) {
         onChange?.(null);
     }
 
+    /** Chọn năm: báo dòng xe đã chọn cho thành phần cha. */
     function handleYearChange(e) {
         const id = e.target.value;
         setModelId(id);

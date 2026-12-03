@@ -16,10 +16,12 @@ public class VehicleModelService {
 
     private final VehicleModelRepository vehicleModelRepository;
 
+    /** Danh sách hãng xe. */
     public List<String> getBrands() {
         return vehicleModelRepository.findDistinctBrands();
     }
 
+    /** Các dòng xe của một hãng; chưa chọn hãng thì trả danh sách rỗng. */
     public List<String> getModels(String brand) {
         if (brand == null || brand.isBlank()) {
             return List.of();
@@ -27,6 +29,7 @@ public class VehicleModelService {
         return vehicleModelRepository.findDistinctModelsByBrand(brand.trim());
     }
 
+    /** Các năm của một dòng xe, mới nhất trước; thiếu hãng hoặc dòng thì trả danh sách rỗng. */
     public List<VehicleYearOption> getYears(String brand, String model) {
         if (brand == null || brand.isBlank() || model == null || model.isBlank()) {
             return List.of();

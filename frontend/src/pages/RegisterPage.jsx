@@ -4,6 +4,7 @@ import useAuth from '../hooks/useAuth.js'
 import { apiError } from '../utils/apiError.js'
 import './LoginPage.css'
 
+/** Trang đăng ký tài khoản khách. */
 export default function RegisterPage() {
     const { token, register } = useAuth()
     const navigate = useNavigate()
@@ -19,6 +20,7 @@ export default function RegisterPage() {
 
     const setField = (name) => (e) => setForm((f) => ({ ...f, [name]: e.target.value }))
 
+    /** Kiểm tra mật khẩu và số điện thoại ngay trên trình duyệt. */
     function validate() {
         const errors = {}
         if (form.password.length < 8) errors.password = 'Mật khẩu phải có ít nhất 8 ký tự.'
@@ -29,6 +31,7 @@ export default function RegisterPage() {
         return errors
     }
 
+    /** Gửi đăng ký. Lỗi 400 backend trả theo từng ô; 409 là email đã có người dùng. */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')
@@ -41,7 +44,6 @@ export default function RegisterPage() {
             await register(form.email.trim(), form.password, form.phone.trim())
             navigate(from, { replace: true })
         } catch (err) {
-            // 400: backend trả lỗi theo từng trường; 409: email đã có người dùng
             setFieldErrors(err.response?.data?.errors ?? {})
             setError(apiError(err, 'Không đăng ký được, vui lòng thử lại.'))
             setSubmitting(false)

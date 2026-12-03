@@ -27,22 +27,26 @@ public class ShoppingCartController {
         this.service = service;
     }
 
+    /** API: giỏ hàng của khách đang đăng nhập. */
     @GetMapping
     public CartResponse get(@AuthenticationPrincipal AuthUser user) {
         return service.getCart(user.accountId());
     }
 
+    /** API: thêm sản phẩm vào giỏ. */
     @PostMapping("/items")
     public CartResponse add(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody AddToCartRequest request) {
         return service.addItem(user.accountId(), request.productId(), request.quantity());
     }
 
+    /** API: đổi số lượng một dòng trong giỏ. */
     @PutMapping("/items/{cartItemId}")
     public CartResponse updateQuantity(@AuthenticationPrincipal AuthUser user, @PathVariable String cartItemId,
                                        @Valid @RequestBody UpdateQuantityRequest request) {
         return service.updateQuantity(user.accountId(), cartItemId, request.quantity());
     }
 
+    /** API: bỏ một dòng khỏi giỏ. */
     @DeleteMapping("/items/{cartItemId}")
     public CartResponse remove(@AuthenticationPrincipal AuthUser user, @PathVariable String cartItemId) {
         return service.removeItem(user.accountId(), cartItemId);

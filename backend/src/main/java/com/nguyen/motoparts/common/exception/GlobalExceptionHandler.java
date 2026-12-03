@@ -24,6 +24,7 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /** Không tìm thấy dữ liệu: trả 404 kèm thông báo. */
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(ResourceNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
@@ -43,26 +44,31 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+    /** Yêu cầu không hợp lệ: trả 400 kèm thông báo. */
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(BadRequestException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", ex.getMessage()));
     }
 
+    /** Gọi quá nhiều lần: trả 429 kèm thông báo. */
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<Map<String, String>> handleTooMany(TooManyRequestsException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("message", ex.getMessage()));
     }
 
+    /** Trái với trạng thái hiện tại của dữ liệu: trả 409 kèm thông báo. */
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<Map<String, String>> handleConflict(ConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
     }
 
+    /** Sai thông tin đăng nhập: trả 401 kèm thông báo. */
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Map<String, String>> handleBadCredentials(BadCredentialsException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", ex.getMessage()));
     }
 
+    /** Tài khoản bị khóa: trả 403 kèm thông báo. */
     @ExceptionHandler(AccountLockedException.class)
     public ResponseEntity<Map<String, String>> handleLocked(AccountLockedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", ex.getMessage()));
@@ -97,9 +103,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }
 
+    /**
+     * Các lỗi còn lại. Lỗi do Spring MVC tự phân loại (404 không có đường dẫn, 405 sai phương thức, 415...) giữ nguyên
+     * mã của nó; lỗi khác ghi log và trả 500 với thông báo chung.
+     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneral(Exception ex) {
-        // Lỗi do Spring MVC tự phân loại (404 không có đường dẫn, 405 sai phương thức, 415...) giữ nguyên mã của nó.
         if (ex instanceof ErrorResponse er) {
             HttpStatus status = HttpStatus.resolve(er.getStatusCode().value());
             String message = status != null ? status.getReasonPhrase() : "Yêu cầu không hợp lệ.";

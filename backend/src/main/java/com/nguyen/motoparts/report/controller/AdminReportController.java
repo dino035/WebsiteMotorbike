@@ -21,6 +21,7 @@ public class AdminReportController {
         this.reports = reports;
     }
 
+    /** API: Admin xem báo cáo bán hàng trong khoảng ngày. */
     @GetMapping("/sales")
     public SalesReportResponse sales(
             @RequestParam(name = "from", required = false)

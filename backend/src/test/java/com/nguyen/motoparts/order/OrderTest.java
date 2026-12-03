@@ -105,6 +105,7 @@ class OrderTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart(String price) {
         SparePart p = new SparePart();
         p.setName("Phu tung " + UUID.randomUUID().toString().substring(0, 6));
@@ -112,7 +113,7 @@ class OrderTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -202,9 +203,12 @@ class OrderTest {
         assertEquals(60, p.get("installMaxDaysAhead").asInt());
     }
 
+    /**
+     * Không đặt app.vnpay.tmn-code và hash-secret thì VNPay bị khóa ở mọi cửa, chỉ còn COD; thông báo tự ký bằng khóa
+     * rỗng cũng không được chấp nhận.
+     */
     @Test
     void vnpayIsLockedWhenTheMerchantKeysAreNotConfigured() throws Exception {
-        // Context này không đặt app.vnpay.tmn-code / hash-secret: VNPay phải bị khóa ở mọi cửa, chỉ còn COD.
         Customer c = register();
         JsonNode p = read(mvc.perform(auth(get("/api/orders/policy"), c.token())).andReturn());
         assertFalse(p.get("vnpayEnabled").asBoolean());
@@ -215,7 +219,6 @@ class OrderTest {
         assertEquals(400, r.getResponse().getStatus());
         assertTrue(message(r).contains("VNPay"));
 
-        // Dù ai đó tự ký bằng khóa rỗng, thông báo VNPay cũng không được chấp nhận.
         assertEquals(400, mvc.perform(get("/api/payments/vnpay/return").param("vnp_TxnRef", "x")
                 .param("vnp_TmnCode", "").param("vnp_SecureHash", "abc")).andReturn().getResponse().getStatus());
         MvcResult ipn = mvc.perform(get("/api/payments/vnpay/ipn").param("vnp_TxnRef", "x")).andReturn();
@@ -231,6 +234,7 @@ class OrderTest {
         assertTrue(message(r).contains("trống"));
     }
 
+    /** Đặt đơn COD từ giỏ: xe chuyển sang SOLD, phụ tùng giữ nguyên trạng thái, giỏ trống, có thông báo. */
     @Test
     void codDeliveryOrderIsCreatedFromTheCart() throws Exception {
         Customer c = register();
@@ -254,7 +258,6 @@ class OrderTest {
         assertTrue(order.get("installation").isNull());
         assertEquals(8, order.get("shortCode").asText().length());
 
-        // xe chuyển sang SOLD, phụ tùng giữ nguyên; giỏ đã trống; có thông báo
         assertEquals(ProductStatus.SOLD, productRepository.findById(bike.getProductId()).orElseThrow().getStatus());
         assertEquals(ProductStatus.AVAILABLE, productRepository.findById(part.getProductId()).orElseThrow().getStatus());
         assertEquals(0, cart(c).get("lines").size());
@@ -262,6 +265,7 @@ class OrderTest {
                 .anyMatch(n -> c.accountId().equals(n.getAccountId()) && n.getContent().contains(order.get("shortCode").asText())));
     }
 
+    /** Dữ liệu đặt hàng sai bị từ chối và không tiêu thụ gì: chưa có đơn, xe vẫn bán được, giỏ vẫn còn. */
     @Test
     void invalidCheckoutDataIsRefusedAndNothingIsConsumed() throws Exception {
         Customer c = register();
@@ -296,7 +300,6 @@ class OrderTest {
         assertEquals(400, r.getResponse().getStatus());
         assertTrue(message(r).contains("VNPay"));
 
-        // chưa có đơn nào, xe vẫn bán được, giỏ vẫn còn
         assertEquals(ProductStatus.AVAILABLE, productRepository.findById(bike.getProductId()).orElseThrow().getStatus());
         assertEquals(1, cart(c).get("lines").size());
         assertEquals(0, read(mvc.perform(auth(get("/api/orders"), c.token())).andReturn()).size());
@@ -333,6 +336,10 @@ class OrderTest {
         assertEquals(0, new BigDecimal("300000").compareTo(detail.get("totalAmount").decimalValue()));
     }
 
+    /**
+     * Lắp đặt cộng phí công, cần có phụ tùng và ngày hợp lệ (xe 8.000.000 + phụ tùng 200.000 + phí 50.000). Ngày ngẫu
+     * nhiên trùng ngày đã kín lịch từ lần chạy trước thì thử ngày khác.
+     */
     @Test
     void installationAddsLaborFeeAndNeedsASparePartAndAValidDate() throws Exception {
         Customer c = register();
@@ -357,14 +364,13 @@ class OrderTest {
         LocalDate date = randomFutureDate();
         body.put("installDate", date.toString());
         r = placeOrder(c, body);
-        if (r.getResponse().getStatus() == 409) {   // ngày ngẫu nhiên trùng kín lịch từ lần chạy trước: thử ngày khác
+        if (r.getResponse().getStatus() == 409) {
             date = randomFutureDate().plusDays(0);
             body.put("installDate", date.toString());
             r = placeOrder(c, body);
         }
         assertEquals(201, r.getResponse().getStatus());
         JsonNode order = read(r);
-        // xe 8.000.000 + phụ tùng 200.000 + phí công 50.000
         assertEquals(0, new BigDecimal("8250000").compareTo(order.get("totalAmount").decimalValue()));
         assertEquals(date.toString(), order.get("installation").get("preferredDate").asText());
         assertEquals("SCHEDULED", order.get("installation").get("status").asText());
@@ -400,6 +406,7 @@ class OrderTest {
         assertEquals(5, installationRepository.countByPreferredDateAndStatusNot(date, InstallationStatus.CANCELLED));
     }
 
+    /** Một sản phẩm vừa bị bán cho người khác thì cả đơn bị chặn, không có gì bị tiêu thụ. */
     @Test
     void productThatIsNoLongerAvailableBlocksTheWholeOrder() throws Exception {
         Customer c = register();
@@ -408,18 +415,17 @@ class OrderTest {
         addToCart(c, part.getProductId(), 1);
         addToCart(c, bike.getProductId(), null);
 
-        // xe vừa bị bán cho người khác
         bike.setStatus(ProductStatus.SOLD);
         productRepository.save(bike);
 
         MvcResult r = placeOrder(c, checkout());
         assertEquals(409, r.getResponse().getStatus());
         assertTrue(message(r).contains("không còn khả dụng"));
-        // không có gì bị tiêu thụ: giỏ còn đủ 2 dòng, không có đơn
         assertEquals(2, cartItemRepository.findByCart_AccountIdOrderByAddedAtAsc(c.accountId()).size());
         assertEquals(0, read(mvc.perform(auth(get("/api/orders"), c.token())).andReturn()).size());
     }
 
+    /** Hết hạn tạm giữ mà khách khác đã giữ xe thì người cũ không đặt được. */
     @Test
     void expiredHoldLosesToAnotherCustomerWhoNowHoldsTheBike() throws Exception {
         Customer a = register();
@@ -427,10 +433,10 @@ class OrderTest {
         Motorbike bike = newBike("6000000");
         addToCart(a, bike.getProductId(), null);
         for (CartItem item : cartItemRepository.findByCart_AccountIdOrderByAddedAtAsc(a.accountId())) {
-            item.setAddedAt(LocalDateTime.now().minusMinutes(45));   // hết hạn tạm giữ
+            item.setAddedAt(LocalDateTime.now().minusMinutes(45));
             cartItemRepository.save(item);
         }
-        addToCart(b, bike.getProductId(), null);   // b giữ xe sau khi hạn của a đã hết
+        addToCart(b, bike.getProductId(), null);
 
         MvcResult r = placeOrder(a, checkout());
         assertEquals(409, r.getResponse().getStatus());

@@ -26,6 +26,7 @@ public class SparePartService {
     private final PhotoStorageService photoStorage;
     private final StockService stockService;
 
+    /** Thêm phụ tùng mới. */
     @Transactional
     public ProductDetailResponse create(SparePartRequest req) {
         SparePart part = new SparePart();
@@ -34,6 +35,7 @@ public class SparePartService {
         return detail(sparePartRepository.save(part));
     }
 
+    /** Sửa phụ tùng. */
     @Transactional
     public ProductDetailResponse update(String productId, SparePartRequest req) {
         SparePart part = sparePartRepository.findById(productId)
@@ -44,6 +46,7 @@ public class SparePartService {
         return detail(part);
     }
 
+    /** Xóa phụ tùng cùng luật tương thích và ảnh; phụ tùng đã nằm trong đơn hàng thì không cho xóa. */
     @Transactional
     public void delete(String productId) {
         SparePart part = sparePartRepository.findById(productId)
@@ -60,6 +63,7 @@ public class SparePartService {
         sparePartRepository.delete(part);
     }
 
+    /** Tải lên một ảnh cho phụ tùng (có giới hạn số ảnh). Nếu lưu cơ sở dữ liệu hỏng thì xóa luôn file vừa tải lên. */
     @Transactional
     public ProductDetailResponse addPhoto(String productId, MultipartFile file, String caption) {
         SparePart part = sparePartRepository.findById(productId)
@@ -80,13 +84,14 @@ public class SparePartService {
             part.addPhoto(photo);
             sparePartRepository.flush();
         } catch (RuntimeException e) {
-            photoStorage.delete(storagePath);   // lưu DB hỏng thì xóa luôn file vừa tải lên
+            photoStorage.delete(storagePath);
             throw e;
         }
 
         return detail(part);
     }
 
+    /** Xóa một ảnh của phụ tùng; phụ tùng đang bán phải còn ít nhất một ảnh. */
     @Transactional
     public ProductDetailResponse deletePhoto(String productId, String photoId) {
         SparePart part = sparePartRepository.findById(productId)

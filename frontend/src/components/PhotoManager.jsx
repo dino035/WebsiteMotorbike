@@ -21,18 +21,23 @@ export default function PhotoManager({ basePath, photos, onChange }) {
     const [error, setError] = useState('');
     const fileInputRef = useRef(null);
 
+    /** Nhận các ảnh vừa chọn; e.target.files là FileList nên phải đổi sang mảng. */
     function handleFileChange(e) {
-        // e.target.files là FileList, không phải mảng, nên không có .map/.filter
         setFiles(Array.from(e.target.files));
         setError('');
     }
 
+    /** Xóa lựa chọn ảnh và chú thích. */
     function resetForm() {
         setFiles([]);
         setCaption('');
         if (fileInputRef.current !== null) fileInputRef.current.value = '';
     }
 
+    /**
+     * Tải lần lượt các ảnh đã chọn. Một ảnh hỏng không làm dừng cả lượt: ghi tên lại rồi gửi tiếp ảnh còn lại. Chỉ cập
+     * nhật danh sách khi có ít nhất một ảnh lên được; hỏng hết thì giữ nguyên danh sách cũ.
+     */
     async function handleUpload(e) {
         e.preventDefault();
         if (files.length === 0) {
@@ -56,13 +61,11 @@ export default function PhotoManager({ basePath, photos, onChange }) {
                 const res = await client.post(`${basePath}/photos`, data);
                 newest = res.data.photos;
             } catch (err) {
-                // Một ảnh hỏng không làm dừng cả lượt: ghi tên lại, gửi tiếp những ảnh còn lại
                 failed.push(`${files[i].name} (${apiError(err, 'lỗi không rõ')})`);
             }
             setDone(i + 1);
         }
 
-        // Chỉ cập nhật khi có ít nhất một ảnh lên được; nếu hỏng hết thì giữ nguyên danh sách cũ
         if (newest !== null) onChange(newest);
 
         if (failed.length === 0) {
@@ -74,6 +77,7 @@ export default function PhotoManager({ basePath, photos, onChange }) {
         setUploading(false);
     }
 
+    /** Xóa một ảnh sau khi hỏi lại. */
     function handleDelete(photo) {
         const ok = window.confirm('Xóa ảnh này?');
         if (!ok) return;

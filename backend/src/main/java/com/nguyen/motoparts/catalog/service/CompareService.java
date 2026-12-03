@@ -30,8 +30,11 @@ public class CompareService {
 
     private final MotorbikeRepository motorbikeRepository;
 
+    /**
+     * So sánh các xe khách chọn (bỏ mã trống và mã trùng, giữ nguyên thứ tự chọn). Chỉ so sánh xe đang bán, số xe nằm
+     * trong giới hạn; đánh dấu giá trị tốt nhất ở từng tiêu chí.
+     */
     public CompareResponse compare(List<String> ids) {
-        // Bỏ mã trống và mã trùng, giữ nguyên thứ tự người dùng chọn
         List<String> unique = (ids == null ? List.<String>of() : ids).stream()
                 .filter(id -> id != null && !id.isBlank())
                 .map(String::trim)

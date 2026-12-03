@@ -69,6 +69,11 @@ public class WarrantyRequestService {
         }).toList();
     }
 
+    /**
+     * Khách gửi yêu cầu bảo hành cho một món trong đơn đã hoàn thành, còn hạn và chưa có yêu cầu đang chờ. Khóa dòng
+     * tài khoản để không gửi trùng. Đường dẫn ảnh/video chỉ nhận http/https vì Admin sẽ bấm vào (chặn javascript: và
+     * các kiểu khác). Gửi xong thì báo cho mọi Admin.
+     */
     @Transactional
     public WarrantyRequestResponse create(String accountId, CreateWarrantyRequest req) {
         userRepository.findByIdForUpdate(accountId)
@@ -88,7 +93,6 @@ public class WarrantyRequestService {
 
         String url = req.attachmentUrl() == null ? "" : req.attachmentUrl().trim();
         if (!url.isEmpty() && !HTTP_URL.matcher(url).matches()) {
-            // Admin sẽ bấm vào đường dẫn này, nên chỉ nhận http/https (chặn javascript: và các kiểu khác)
             throw new BadRequestException("Đường dẫn ảnh/video phải bắt đầu bằng http:// hoặc https://.");
         }
 
@@ -108,12 +112,14 @@ public class WarrantyRequestService {
         return toResponse(request);
     }
 
+    /** Các yêu cầu bảo hành của khách, mới gửi trước. */
     @Transactional(readOnly = true)
     public List<WarrantyRequestResponse> listMine(String accountId) {
         return repository.findByAccountIdOrderBySubmittedAtDesc(accountId).stream()
                 .map(WarrantyRequestService::toResponse).toList();
     }
 
+    /** Một yêu cầu bảo hành của chính khách. */
     @Transactional(readOnly = true)
     public WarrantyRequestResponse getMine(String accountId, String requestId) {
         return repository.findByRequestIdAndAccountId(requestId, accountId)

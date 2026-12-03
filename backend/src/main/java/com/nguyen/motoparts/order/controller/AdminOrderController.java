@@ -32,6 +32,7 @@ public class AdminOrderController {
         this.installations = installations;
     }
 
+    /** API: Admin xem danh sách đơn hàng, lọc theo trạng thái, phân trang. */
     @GetMapping("/orders")
     public PageResponse<AdminOrderRow> listOrders(
             @RequestParam(name = "status", required = false) String status,
@@ -40,26 +41,31 @@ public class AdminOrderController {
         return orders.list(status, Math.max(page, 0), Math.min(Math.max(size, 1), 50));
     }
 
+    /** API: Admin xem chi tiết một đơn hàng. */
     @GetMapping("/orders/{orderId}")
     public AdminOrderDetail orderDetail(@PathVariable String orderId) {
         return orders.detail(orderId);
     }
 
+    /** API: Admin đổi trạng thái đơn hàng. */
     @PostMapping("/orders/{orderId}/status")
     public AdminOrderDetail changeStatus(@PathVariable String orderId, @Valid @RequestBody StatusChangeRequest request) {
         return orders.changeStatus(orderId, request.status());
     }
 
+    /** API: Admin xác nhận đã thu tiền của đơn COD. */
     @PostMapping("/orders/{orderId}/confirm-payment")
     public AdminOrderDetail confirmPayment(@PathVariable String orderId) {
         return orders.confirmPayment(orderId);
     }
 
+    /** API: Admin xem các lịch lắp đặt. */
     @GetMapping("/installations")
     public List<InstallationRow> listInstallations(@RequestParam(name = "status", required = false) String status) {
         return installations.list(status);
     }
 
+    /** API: Admin xử lý một lịch lắp đặt (đã lắp, hủy hoặc đổi ngày). */
     @PostMapping("/installations/{requestId}/action")
     public InstallationRow installationAction(@PathVariable String requestId,
                                               @Valid @RequestBody InstallationActionRequest request) {

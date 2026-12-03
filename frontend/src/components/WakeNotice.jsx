@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 import './WakeNotice.css'
 
 /**
- * Dải thông báo hiện khi đang chờ máy chủ thức dậy.
+ * Dải thông báo hiện khi đang chờ máy chủ thức dậy, chỉ hiện sau 3 giây để không làm phiền khi gọi nhanh.
  *
- * Máy chủ trên gói miễn phí của Render ngủ sau 15 phút không ai gọi. Lần gọi kế tiếp phải dựng
- * lại container rồi khởi động Spring Boot; log Render đo được "Started MotoPartsApplication in
- * 167.401 seconds". Không có dải này thì người dùng chỉ thấy chữ "Đang tải..." đứng yên rất lâu
- * và tưởng trang bị hỏng.
+ * Máy chủ trên gói miễn phí của Render ngủ sau 15 phút không ai gọi. Lần gọi kế tiếp phải dựng lại container rồi khởi
+ * động Spring Boot; log Render đo được "Started MotoPartsApplication in 167.401 seconds". Không có dải này thì người
+ * dùng chỉ thấy chữ "Đang tải..." đứng yên rất lâu và tưởng trang bị hỏng.
  *
  * Nghe sự kiện 'motoparts:waking' do src/api/client.js phát ra.
  */
@@ -16,6 +15,7 @@ export default function WakeNotice() {
     const [seconds, setSeconds] = useState(0)
 
     useEffect(() => {
+        /** Nhận trạng thái đang chờ máy chủ. */
         function onWaking(e) {
             setWaking(e.detail === true)
             if (e.detail !== true) setSeconds(0)
@@ -25,7 +25,6 @@ export default function WakeNotice() {
         return () => window.removeEventListener('motoparts:waking', onWaking)
     }, [])
 
-    // Chỉ hiện sau 3 giây: lời gọi nhanh thì không cần làm phiền người dùng
     useEffect(() => {
         if (!waking) return undefined
 

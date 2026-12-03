@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
     const [sentMessage, setSentMessage] = useState('')
     const [submitting, setSubmitting] = useState(false)
 
+    /** Gửi yêu cầu liên kết đặt lại mật khẩu. */
     async function handleSubmit(e) {
         e.preventDefault()
         setError('')

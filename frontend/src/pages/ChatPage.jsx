@@ -18,10 +18,12 @@ const EXAMPLES = [
 const EMPTY = { id: '', messages: [], error: '', vehicle: null }
 
 /**
- * Chat box AI: hỏi bằng tiếng Việt, trợ lý gợi ý sản phẩm thật của cửa hàng.
- * Cuộc trò chuyện đang mở nằm trên địa chỉ (?s=mã) nên tải lại vẫn giữ. Cuộc mới chỉ được tạo trên máy chủ khi khách gửi câu đầu tiên.
- * Cuộc mới có thể gắn với một xe trong "Xe của tôi" (?vehicle=mã chọn sẵn xe đó): hỏi phụ tùng mà không nói rõ xe thì
- * trợ lý gợi ý theo xe đã chọn. Mặc định chọn xe mới nhất; có thể chuyển sang "Hỏi chung". Xe gắn với cuộc trò chuyện không đổi được.
+ * Chat box AI: hỏi bằng tiếng Việt, trợ lý gợi ý sản phẩm thật của cửa hàng. Cuộc trò chuyện đang mở nằm trên địa chỉ
+ * (?s=mã) nên tải lại vẫn giữ. Cuộc mới chỉ được tạo trên máy chủ khi khách gửi câu đầu tiên. Cuộc mới có thể gắn với
+ * một xe trong "Xe của tôi" (?vehicle=mã chọn sẵn xe đó): hỏi phụ tùng mà không nói rõ xe thì trợ lý gợi ý theo xe đã
+ * chọn. Mặc định chọn xe mới nhất (kể cả khi xe khách đã chọn không còn); có thể chuyển sang "Hỏi chung". Xe gắn với
+ * cuộc trò chuyện không đổi được. Có tin mới thì cuộn xuống; bấm Back về cuộc mới trong lúc còn giữ cuộc cũ thì coi như
+ * cuộc trống.
  */
 export default function ChatPage() {
     const { logout } = useAuth()
@@ -74,7 +76,6 @@ export default function ChatPage() {
         return () => { ignore = true }
     }, [activeId, logout])
 
-    // Cuộn xuống tin mới nhất
     const shownCount = conv.messages.length
     useEffect(() => {
         const el = logRef.current
@@ -82,13 +83,12 @@ export default function ChatPage() {
     }, [shownCount, sending, activeId])
 
     const loading = Boolean(activeId) && conv.id !== activeId
-    // Xe gắn cho cuộc mới: lựa chọn của khách nếu còn tồn tại, không thì xe mới nhất (nếu có)
     const profileForNewChat = chosenProfile === null
         ? (profiles[0]?.profileId ?? '')
         : (profiles.some((p) => p.profileId === chosenProfile) ? chosenProfile : '')
-    // Quay lại (nút Back) về cuộc mới trong lúc conv còn giữ cuộc cũ: coi như cuộc trống
     const current = activeId ? conv : (conv.id === '' ? conv : EMPTY)
 
+    /** Bắt đầu cuộc trò chuyện mới. */
     function startNew() {
         loadedRef.current = ''
         setConv(EMPTY)
@@ -97,12 +97,17 @@ export default function ChatPage() {
         setParams({})
     }
 
+    /** Mở một cuộc trò chuyện cũ. */
     function openSession(id) {
         if (id === activeId) return
         setSendError('')
         setParams({ s: id })
     }
 
+    /**
+     * Gửi câu hỏi: hiện tạm câu của khách, cuộc mới thì tạo trên máy chủ rồi chuyển sang dùng nó. Câu hỏi chưa được trả
+     * lời thì bỏ dòng tạm và trả lại chữ để khách gửi lại.
+     */
     async function send(event) {
         event.preventDefault()
         const content = text.trim()
@@ -136,9 +141,7 @@ export default function ChatPage() {
                 logout()
                 return
             }
-            // câu hỏi chưa được trả lời: bỏ dòng tạm, trả lại chữ để khách gửi lại
             if (sessionId && sessionId !== activeId) {
-                // cuộc mới đã được tạo trên máy chủ: chuyển sang dùng nó
                 loadedRef.current = sessionId
                 setConv({ id: sessionId, messages: base, error: '', vehicle })
                 setParams({ s: sessionId })
@@ -155,6 +158,7 @@ export default function ChatPage() {
         }
     }
 
+    /** Enter để gửi, Shift+Enter để xuống dòng. */
     function onKeyDown(event) {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()

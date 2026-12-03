@@ -101,6 +101,7 @@ public class ChatSessionService {
                 profile == null ? null : VehicleProfileResponse.from(profile));
     }
 
+    /** Các cuộc trò chuyện gần đây của khách; tiêu đề lấy từ câu hỏi đầu tiên (cắt ngắn). */
     @Transactional(readOnly = true)
     public List<ChatSessionSummary> listMine(String accountId) {
         return sessions.findMine(accountId, PageRequest.of(0, MAX_LISTED_SESSIONS)).stream().map(s -> {
@@ -114,6 +115,7 @@ public class ChatSessionService {
         }).toList();
     }
 
+    /** Một cuộc trò chuyện của chính khách; không phải của mình thì báo không tìm thấy. */
     @Transactional(readOnly = true)
     public ChatSessionResponse getMine(String accountId, String sessionId) {
         ChatSession session = sessions.findOwned(sessionId, accountId)
@@ -132,13 +134,19 @@ public class ChatSessionService {
                             VehicleContext vehicle) {
     }
 
+    /**
+     * Khách gửi một câu hỏi và nhận câu trả lời, chạy ba bước:
+     * (1) một giao dịch kiểm tra chủ sở hữu, độ dài cuộc trò chuyện, số câu mỗi giờ rồi lưu câu hỏi;
+     * (2) gọi trợ lý AI ngoài giao dịch vì có thể mất vài giây;
+     * (3) giao dịch thứ hai lưu câu trả lời và trạng thái câu hỏi. sentAt của câu trả lời luôn sau câu hỏi để giữ đúng
+     * thứ tự.
+     */
     public SendMessageResponse send(String accountId, String sessionId, String rawContent) {
         String content = rawContent == null ? "" : rawContent.trim();
         if (content.isEmpty()) {
             throw new BadRequestException("Vui lòng nhập câu hỏi.");
         }
 
-        // 1) lưu câu hỏi (kiểm tra chủ sở hữu, độ dài cuộc trò chuyện, tần suất hỏi)
         Prepared prepared = tx.execute(status -> {
             ChatSession session = sessions.findOwned(sessionId, accountId)
                     .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy cuộc trò chuyện này."));
@@ -162,7 +170,6 @@ public class ChatSessionService {
             return new Prepared(question.getMessageId(), question.getSentAt(), history, vehicle);
         });
 
-        // 2) trả lời (có thể mất vài giây, không giữ giao dịch)
         AIRecommendationEngineService.Recommendation recommendation;
         try {
             recommendation = engine.recommend(content, prepared.history(), prepared.vehicle());
@@ -173,7 +180,6 @@ public class ChatSessionService {
         }
         AIRecommendationEngineService.Recommendation answer = recommendation;
 
-        // 3) lưu câu trả lời và trạng thái của câu hỏi
         return tx.execute(status -> {
             ChatMessage question = messages.findById(prepared.questionId()).orElseThrow();
             question.setStatus(answer.status());
@@ -186,7 +192,6 @@ public class ChatSessionService {
                 reply.setProductIds(String.join(",", answer.productIds()));
             }
             LocalDateTime now = LocalDateTime.now();
-            // sentAt của trả lời luôn sau câu hỏi để thứ tự hiển thị không bị lẫn
             reply.setSentAt(now.isAfter(prepared.questionSentAt()) ? now : prepared.questionSentAt().plusNanos(1000));
             question.getSession().addMessage(reply);
             messages.saveAndFlush(reply);
@@ -219,7 +224,10 @@ public class ChatSessionService {
         return turns;
     }
 
-    /** Đổi tin nhắn thành phản hồi, nạp sản phẩm đã gợi ý bằng một truy vấn. Gọi trong giao dịch (ảnh sản phẩm nạp lười). */
+    /**
+     * Đổi tin nhắn thành phản hồi, nạp sản phẩm đã gợi ý bằng một truy vấn (sản phẩm đã bị xóa thì bỏ qua). Gọi trong
+     * giao dịch vì ảnh sản phẩm nạp lười.
+     */
     List<ChatMessageResponse> toMessageResponses(List<ChatMessage> list) {
         Set<String> ids = new LinkedHashSet<>();
         for (ChatMessage m : list) {
@@ -235,7 +243,7 @@ public class ChatSessionService {
         for (ChatMessage m : list) {
             List<ProductSummaryResponse> cards = idsOf(m).stream()
                     .map(byId::get)
-                    .filter(p -> p != null)   // sản phẩm đã bị xóa thì bỏ qua
+                    .filter(p -> p != null)
                     .map(ProductSummaryResponse::from)
                     .toList();
             out.add(new ChatMessageResponse(m.getMessageId(), m.getSender().name(), m.getContent(), m.getSentAt(),

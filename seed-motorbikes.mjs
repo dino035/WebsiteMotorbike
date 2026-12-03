@@ -91,12 +91,7 @@ const BRANDS = {
     Piaggio: { wmi: 'RLV', plant: 'H', engineTail: '',  engineDigits: 6 },
 }
 
-/**
- * Bộ sinh số giả ngẫu nhiên có hạt giống (mulberry32).
- * Dùng tên xe làm hạt giống để mỗi lần chạy ra cùng một số: xem trước bằng --dry
- * thấy số nào thì chạy thật ra đúng số đó, và chạy lại sau khi lỗi giữa chừng
- * cũng không sinh ra số khác.
- */
+/** Băm một chuỗi (FNV-1a) thành số nguyên 32 bit để làm hạt giống cho bộ sinh số. */
 function seedFrom(text) {
     let h = 2166136261
     for (let i = 0; i < text.length; i++) {
@@ -105,6 +100,12 @@ function seedFrom(text) {
     }
     return h >>> 0
 }
+/**
+ * Bộ sinh số giả ngẫu nhiên có hạt giống (mulberry32).
+ * Dùng tên xe làm hạt giống để mỗi lần chạy ra cùng một số: xem trước bằng --dry
+ * thấy số nào thì chạy thật ra đúng số đó, và chạy lại sau khi lỗi giữa chừng
+ * cũng không sinh ra số khác.
+ */
 function makeRandom(seed) {
     let a = seed
     return function random() {
@@ -120,14 +121,13 @@ function digits(random, n) {
     return s
 }
 
-/** Ghép số khung 17 ký tự và tự điền ký tự kiểm tra ở vị trí 9. */
+/** Ghép số khung 17 ký tự: đặt tạm '0' ở vị trí 9 để tính ký tự kiểm tra, rồi thay bằng kết quả. */
 function buildChassis(bike, random) {
     const brand = BRANDS[bike.brand]
     if (!brand) throw new Error(`${bike.name}: chưa khai hãng ${bike.brand} trong BRANDS`)
     const year = YEAR_CODE[bike.registrationYear]
     if (!year) throw new Error(`${bike.name}: chưa có mã năm cho ${bike.registrationYear}`)
 
-    // Đặt tạm '0' ở vị trí 9 để tính, rồi thay bằng kết quả.
     const draft = `${brand.wmi}${bike.modelCode}0${year}${brand.plant}${digits(random, 6)}`
     if (draft.length !== 17) {
         throw new Error(`${bike.name}: VIN dài ${draft.length} ký tự, modelCode phải đúng 5 ký tự`)
@@ -347,6 +347,7 @@ const BIKES = [
 // PHẦN CHẠY
 // ---------------------------------------------------------------------------
 
+/** Gọi API (kèm token nếu có) và trả về dữ liệu JSON; máy chủ báo lỗi thì ném lỗi kèm thông báo và mã HTTP. */
 async function call(path, { method = 'GET', token, body } = {}) {
     const res = await fetch(API + path, {
         method,
@@ -399,6 +400,11 @@ function prepare() {
     }
 }
 
+/**
+ * Đăng nhập Admin, đọc kho xe hiện có để không tạo trùng tên (backend ép mỗi trang tối đa 50), rồi tạo từng xe còn
+ * thiếu và chấm điểm tình trạng ngay để sau đó chỉ còn thiếu ảnh. Xe được tạo ở tình trạng Hết hàng vì backend không
+ * cho đặt Có sẵn khi xe chưa có ảnh. Với --dry chỉ in ra những xe sẽ tạo.
+ */
 async function main() {
     prepare()
 
@@ -415,7 +421,6 @@ async function main() {
     const token = auth.token
     console.log(`Đăng nhập xong: ${auth.user?.email ?? EMAIL}\n`)
 
-    // Đọc kho hiện có để không tạo trùng tên (backend ép size tối đa 50).
     const existing = new Set()
     for (let pageNo = 0; ; pageNo++) {
         const page = await call(`/products?type=motorbike&size=50&page=${pageNo}`, { token })
@@ -447,8 +452,6 @@ async function main() {
                 body: {
                     name: bike.name,
                     price: bike.price,
-                    // Backend chặn đặt Có sẵn khi xe chưa có ảnh, nên tạo ở tình
-                    // trạng Hết hàng. Thêm ảnh xong mới chuyển sang Có sẵn.
                     status: 'SOLD',
                     brand: bike.brand,
                     model: bike.model,
@@ -461,7 +464,6 @@ async function main() {
                 },
             })
 
-            // Chấm điểm tình trạng ngay, để sau này chỉ còn thiếu mỗi ảnh.
             await call(`/admin/motorbikes/${product.productId}/condition`, {
                 method: 'PUT',
                 token,

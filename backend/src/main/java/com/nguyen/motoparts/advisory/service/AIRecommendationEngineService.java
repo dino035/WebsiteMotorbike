@@ -50,6 +50,7 @@ public class AIRecommendationEngineService {
         this.search = search;
     }
 
+    /** Gợi ý sản phẩm cho câu hỏi khi cuộc trò chuyện không gắn hồ sơ xe. */
     public Recommendation recommend(String question, List<LlmClient.ChatTurn> history) {
         return recommend(question, history, null);
     }

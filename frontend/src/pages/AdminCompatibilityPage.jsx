@@ -6,7 +6,10 @@ import { apiError } from '../utils/apiError.js'
 import './AdminPages.css'
 import './AdminCompatibilityPage.css'
 
-/** Admin khai báo phụ tùng lắp vừa dòng xe nào, theo khoảng năm. */
+/**
+ * Admin khai báo phụ tùng lắp vừa dòng xe nào, theo khoảng năm. Danh sách phụ tùng và hãng tải một lần; chọn hãng thì
+ * tải các dòng xe, chọn dòng xe thì tải các năm, chọn phụ tùng thì tải các luật đã có của nó.
+ */
 export default function AdminCompatibilityPage() {
     const { logout } = useAuth()
     // Dữ liệu cho các ô chọn
@@ -28,7 +31,6 @@ export default function AdminCompatibilityPage() {
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
 
-    // 1. Tải danh sách phụ tùng và hãng xe, chỉ một lần
     useEffect(() => {
         let ignore = false;
         client
@@ -42,7 +44,6 @@ export default function AdminCompatibilityPage() {
         return () => { ignore = true; };
     }, []);
 
-    // 2. Chọn hãng thì tải các dòng xe
     useEffect(() => {
         if (!brand) { setModels([]); return undefined; }
         let ignore = false;
@@ -53,7 +54,6 @@ export default function AdminCompatibilityPage() {
         return () => { ignore = true; };
     }, [brand]);
 
-    // 3. Chọn dòng xe thì tải các năm có trong dữ liệu
     useEffect(() => {
         if (!brand || !model) { setYears([]); return undefined; }
         let ignore = false;
@@ -64,7 +64,6 @@ export default function AdminCompatibilityPage() {
         return () => { ignore = true; };
     }, [brand, model]);
 
-    // 4. Chọn phụ tùng thì tải các luật đã có của nó
     useEffect(() => {
         setMessage('');
         if (!sparePartId) { setRules([]); return undefined; }
@@ -76,6 +75,7 @@ export default function AdminCompatibilityPage() {
         return () => { ignore = true; };
     }, [sparePartId]);
 
+    /** Đổi hãng: xóa dòng xe và khoảng năm đã chọn. */
     function handleBrandChange(e) {
         setBrand(e.target.value);
         setModel('');
@@ -83,12 +83,14 @@ export default function AdminCompatibilityPage() {
         setYearTo('');
     }
 
+    /** Đổi dòng xe: xóa khoảng năm đã chọn. */
     function handleModelChange(e) {
         setModel(e.target.value);
         setYearFrom('');
         setYearTo('');
     }
 
+    /** Tạo luật tương thích rồi tải lại danh sách luật. */
     function handleSubmit(e) {
         e.preventDefault();
         setSaving(true);
@@ -114,6 +116,7 @@ export default function AdminCompatibilityPage() {
             .finally(() => setSaving(false));
     }
 
+    /** Xóa một luật sau khi hỏi lại. */
     function handleDelete(ruleId) {
         if (!window.confirm('Xóa luật này?')) return;
         setError('');

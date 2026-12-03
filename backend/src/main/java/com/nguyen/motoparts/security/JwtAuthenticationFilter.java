@@ -42,6 +42,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * Xác thực từng yêu cầu bằng token Bearer. Token sai, hết hạn hoặc tài khoản không còn thì bỏ qua (đường cần đăng
+     * nhập sẽ trả 401); tài khoản bị khóa thì trả 403 ngay.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -54,7 +58,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         Optional<String> accountId = jwtService.parseAccountId(header.substring(7).trim());
         Optional<User> user = accountId.flatMap(userRepository::findById);
         if (user.isEmpty()) {
-            // Token sai, hết hạn hoặc tài khoản không còn: bỏ qua, đường cần đăng nhập sẽ trả 401.
             chain.doFilter(request, response);
             return;
         }

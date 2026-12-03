@@ -44,6 +44,7 @@ export default function AdminChatPage() {
         setParams(value === 'UNANSWERED' ? {} : { status: value })
     }
 
+    /** Chuyển trang danh sách. */
     function goToPage(p) {
         const next = new URLSearchParams(params)
         next.set('page', String(p))

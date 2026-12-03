@@ -27,6 +27,7 @@ public class MotorbikeService {
     private final OrderItemRepository orderItemRepository;
     private final PhotoStorageService photoStorage;
 
+    /** Thêm xe máy; số khung và số máy không được trùng. */
     @Transactional
     public ProductDetailResponse create(MotorbikeRequest req) {
         if (motorbikeRepository.existsByChassisNumber(req.chassisNumber())) {
@@ -42,6 +43,7 @@ public class MotorbikeService {
         return ProductDetailResponse.from(motorbikeRepository.save(bike));
     }
 
+    /** Sửa xe máy; số khung và số máy không được trùng với xe khác. */
     @Transactional
     public ProductDetailResponse update(String productId, MotorbikeRequest req) {
         Motorbike bike = motorbikeRepository.findById(productId)
@@ -70,6 +72,7 @@ public class MotorbikeService {
         return MotorbikeAdminResponse.from(bike);
     }
 
+    /** Xóa xe máy và ảnh của nó; xe đã nằm trong đơn hàng thì không cho xóa. */
     @Transactional
     public void delete(String productId) {
         Motorbike bike = motorbikeRepository.findById(productId)
@@ -85,6 +88,7 @@ public class MotorbikeService {
         motorbikeRepository.delete(bike);
     }
 
+    /** Lưu đánh giá tình trạng xe (tạo mới nếu chưa có) và tính lại hệ số điều chỉnh. */
     @Transactional
     public ProductDetailResponse saveAssessment(String productId, ConditionAssessmentRequest req) {
         Motorbike bike = motorbikeRepository.findById(productId)
@@ -106,6 +110,7 @@ public class MotorbikeService {
         return ProductDetailResponse.from(bike);
     }
 
+    /** Tải lên một ảnh cho xe (có giới hạn số ảnh). Nếu lưu cơ sở dữ liệu hỏng thì xóa luôn file vừa tải lên. */
     @Transactional
     public ProductDetailResponse addPhoto(String productId, MultipartFile file, String caption) {
         Motorbike bike = motorbikeRepository.findById(productId)
@@ -126,13 +131,14 @@ public class MotorbikeService {
             bike.addPhoto(photo);
             motorbikeRepository.flush();
         } catch (RuntimeException e) {
-            photoStorage.delete(storagePath);   // lưu DB hỏng thì xóa luôn file vừa tải lên
+            photoStorage.delete(storagePath);
             throw e;
         }
 
         return ProductDetailResponse.from(bike);
     }
 
+    /** Xóa một ảnh của xe; xe đang bán phải còn ít nhất một ảnh. */
     @Transactional
     public ProductDetailResponse deletePhoto(String productId, String photoId) {
         Motorbike bike = motorbikeRepository.findById(productId)

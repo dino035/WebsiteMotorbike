@@ -47,10 +47,12 @@ public class JwtService {
         this.expiration = Duration.ofMinutes(expirationMinutes);
     }
 
+    /** Thời gian token còn hiệu lực. */
     public Duration getExpiration() {
         return expiration;
     }
 
+    /** Tạo JWT cho một tài khoản đã đăng nhập. */
     public String generateToken(User user) {
         Instant now = Instant.now();
         return Jwts.builder()

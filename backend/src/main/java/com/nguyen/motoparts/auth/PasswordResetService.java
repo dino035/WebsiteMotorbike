@@ -53,15 +53,17 @@ public class PasswordResetService {
         this.maxPerHour = maxPerHour;
     }
 
+    /** Số phút một liên kết đặt lại mật khẩu còn hiệu lực. */
     public int getExpireMinutes() {
         return expireMinutes;
     }
 
     /**
-     * Gửi liên kết đặt lại mật khẩu nếu email có tài khoản. Email không có tài khoản hoặc đã yêu cầu quá nhiều
-     * lần thì im lặng không làm gì, để người ngoài không dò ra được email nào đã đăng ký.
+     * Gửi liên kết đặt lại mật khẩu nếu email có tài khoản. Email không có tài khoản hoặc đã yêu cầu quá nhiều lần thì
+     * im lặng không làm gì, để người ngoài không dò ra được email nào đã đăng ký. Mã mới thay các mã cũ chưa dùng.
      * Email không gửi ở đây mà được giao cho {@link PasswordResetMailListener}: gửi sau khi giao dịch commit và ở luồng
-     * khác, nên thời gian trả lời không tố cáo email nào có tài khoản. Gửi lỗi chỉ ghi log, mã vừa tạo vẫn nằm trong DB.
+     * khác, nên thời gian trả lời không tố cáo email nào có tài khoản. Gửi lỗi chỉ ghi log, mã vừa tạo vẫn nằm trong
+     * DB.
      */
     @Transactional
     public void requestReset(String email) {
@@ -74,7 +76,7 @@ public class PasswordResetService {
         if (tokenRepository.countByAccountIdAndCreatedAtAfter(user.getAccountId(), now.minusHours(1)) >= maxPerHour) {
             return;
         }
-        tokenRepository.invalidateAll(user.getAccountId(), now);   // mã mới thay các mã cũ chưa dùng
+        tokenRepository.invalidateAll(user.getAccountId(), now);
 
         String rawToken = newRawToken();
         PasswordResetToken token = new PasswordResetToken();
@@ -105,13 +107,14 @@ public class PasswordResetService {
     }
 
     /**
-     * Đặt mật khẩu mới. Mã dùng được một lần: xong thì mã này và mọi mã còn lại của tài khoản bị vô hiệu.
+     * Đặt mật khẩu mới. Mã dùng được một lần: xong thì mã này và mọi mã còn lại của tài khoản bị vô hiệu. Độ dài mật
+     * khẩu được kiểm tra trước khi đụng tới mã nên mật khẩu quá dài không làm mất mã.
      *
      * @throws BadRequestException mã không hợp lệ, đã dùng hoặc hết hạn, hoặc mật khẩu dài quá 72 byte
      */
     @Transactional
     public void resetPassword(String rawToken, String newPassword) {
-        PasswordPolicy.requireFitsBcrypt(newPassword);   // trước khi đụng tới mã: mật khẩu quá dài không làm mất mã
+        PasswordPolicy.requireFitsBcrypt(newPassword);
         LocalDateTime now = LocalDateTime.now();
         PasswordResetToken token = rawToken == null ? null
                 : tokenRepository.findUsableForUpdate(hash(rawToken.trim()), now).orElse(null);

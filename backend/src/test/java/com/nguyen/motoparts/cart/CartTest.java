@@ -91,6 +91,7 @@ class CartTest {
         return productRepository.save(m);
     }
 
+    /** Tạo một phụ tùng và nhập sẵn kho (phải có hàng mới đặt được). */
     private SparePart newPart(String price) {
         SparePart p = new SparePart();
         p.setName("Phu tung " + UUID.randomUUID().toString().substring(0, 6));
@@ -98,7 +99,7 @@ class CartTest {
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
         SparePart saved = productRepository.save(p);
-        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        stockService.receive(saved.getProductId(), 1000, "test");
         return saved;
     }
 
@@ -153,6 +154,7 @@ class CartTest {
         assertEquals(30, c.get("holdMinutes").asInt());
     }
 
+    /** Phụ tùng cộng dồn số lượng (bỏ trống số lượng tính là 1), tổng tiền tính đúng: 5×150.000 + 200.000. */
     @Test
     void sparePartsAccumulateQuantityAndTotalsAreComputed() throws Exception {
         String token = register();
@@ -164,9 +166,9 @@ class CartTest {
         assertEquals(1, c.get("lines").size());
         assertEquals(5, c.get("lines").get(0).get("quantity").asInt(), "thêm lại thì cộng dồn");
 
-        c = read(add(token, p2.getProductId(), null));   // bỏ trống số lượng = 1
+        c = read(add(token, p2.getProductId(), null));
         assertEquals(2, c.get("lines").size());
-        assertEquals(0, new BigDecimal("950000").compareTo(c.get("total").decimalValue()));   // 5*150000 + 200000
+        assertEquals(0, new BigDecimal("950000").compareTo(c.get("total").decimalValue()));
         assertEquals(6, c.get("itemCount").asInt());
         assertFalse(c.get("lines").get(0).get("motorbike").asBoolean());
         assertTrue(c.get("lines").get(0).get("holdExpiresAt").isNull(), "phụ tùng không có thời hạn giữ");
@@ -201,18 +203,19 @@ class CartTest {
         assertTrue(message(r).contains("hết hàng"));
     }
 
+    /** Xe máy luôn số lượng 1 (gửi 5 vẫn là 1); thêm lại thì gia hạn giữ, không thêm dòng mới. */
     @Test
     void motorbikeIsAlwaysQuantityOneAndReAddingExtendsTheHold() throws Exception {
         String token = register();
         Motorbike bike = newBike("35000000", ProductStatus.AVAILABLE);
 
-        JsonNode c = read(add(token, bike.getProductId(), 5));   // gửi 5 vẫn là 1
+        JsonNode c = read(add(token, bike.getProductId(), 5));
         assertEquals(1, c.get("lines").get(0).get("quantity").asInt());
         assertTrue(c.get("lines").get(0).get("motorbike").asBoolean());
         assertNotNull(c.get("lines").get(0).get("holdExpiresAt").asText());
 
         backdateHold(bike.getProductId(), 20);
-        add(token, bike.getProductId(), 1);   // thêm lại: gia hạn, không thêm dòng mới
+        add(token, bike.getProductId(), 1);
         c = cart(token);
         assertEquals(1, c.get("lines").size());
         LocalDateTime expires = LocalDateTime.parse(c.get("lines").get(0).get("holdExpiresAt").asText());
@@ -232,6 +235,7 @@ class CartTest {
         assertEquals(0, cart(b).get("lines").size());
     }
 
+    /** Hạn giữ 30 phút đã qua thì người khác giữ được xe, dòng cũ bị gỡ. */
     @Test
     void expiredHoldCanBeTakenOverAndTheOldLineIsDropped() throws Exception {
         String a = register();
@@ -239,7 +243,7 @@ class CartTest {
         Motorbike bike = newBike("35000000", ProductStatus.AVAILABLE);
 
         add(a, bike.getProductId(), 1);
-        backdateHold(bike.getProductId(), 40);   // hạn giữ 30 phút đã qua
+        backdateHold(bike.getProductId(), 40);
 
         assertEquals(200, add(b, bike.getProductId(), 1).getResponse().getStatus(), "hết hạn thì người khác giữ được");
 
