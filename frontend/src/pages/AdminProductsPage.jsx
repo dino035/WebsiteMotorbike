@@ -116,6 +116,7 @@ export default function AdminProductsPage() {
                             <th>Chi tiết</th>
                             <th>Giá</th>
                             <th>Tình trạng</th>
+                            <th>Tồn kho</th>
                             <th>Thao tác</th>
                         </tr>
                     </thead>
@@ -134,6 +135,7 @@ export default function AdminProductsPage() {
                                 <td>{p.detail}</td>
                                 <td>{p.price.toLocaleString('vi-VN')} đ</td>
                                 <td>{p.statusLabel}</td>
+                                <td>{p.typeCode === 'Motorbike' ? '—' : (p.stockQuantity ?? 0)}</td>
                                 <td className="ap-row-actions">
                                     <Link
                                         className="ap-btn"

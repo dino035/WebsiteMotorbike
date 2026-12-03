@@ -97,3 +97,8 @@
 }
 .spec-table tr:hover th,
 .spec-table tr:hover td { background: var(--c-surface-2); }
+
+.product-detail__stock {
+    color: var(--c-text-muted, #6b7280);
+    font-size: 0.9rem;
+}

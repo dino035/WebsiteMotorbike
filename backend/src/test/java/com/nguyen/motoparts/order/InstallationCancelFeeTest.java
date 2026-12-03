@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyen.motoparts.MotoPartsApplication;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.InstallationStatus;
 import com.nguyen.motoparts.common.enums.ProductStatus;
 import com.nguyen.motoparts.order.entity.OnlinePayment;
@@ -64,6 +65,7 @@ class InstallationCancelFeeTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired ProductRepository productRepository;
+    @Autowired StockService stockService;
     @Autowired InstallationRequestRepository installationRepository;
     @Autowired OnlinePaymentRepository onlinePaymentRepository;
 
@@ -105,7 +107,9 @@ class InstallationCancelFeeTest {
         p.setPrice(new BigDecimal(price));
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
-        return productRepository.save(p);
+        SparePart saved = productRepository.save(p);
+        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        return saved;
     }
 
     private void addToCart(Customer c, String productId, int quantity) throws Exception {

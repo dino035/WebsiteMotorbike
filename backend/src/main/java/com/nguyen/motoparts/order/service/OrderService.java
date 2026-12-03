@@ -6,7 +6,9 @@ import com.nguyen.motoparts.cart.entity.CartItem;
 import com.nguyen.motoparts.cart.repository.CartItemRepository;
 import com.nguyen.motoparts.cart.repository.ProductLockRepository;
 import com.nguyen.motoparts.catalog.entity.Product;
+import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.DeliveryMethod;
 import com.nguyen.motoparts.common.enums.InstallationStatus;
 import com.nguyen.motoparts.common.enums.NotificationType;
@@ -65,6 +67,7 @@ public class OrderService {
     private final NotificationService notificationService;
     private final VnpayGateway vnpayGateway;
     private final VnpayOrderExpiryService vnpayExpiry;
+    private final StockService stockService;
     private final int holdMinutes;
 
     public OrderService(OrderRepository orderRepository, PaymentRepository paymentRepository,
@@ -72,6 +75,7 @@ public class OrderService {
                         ProductRepository productRepository, ProductLockRepository productLockRepository,
                         UserRepository userRepository, NotificationService notificationService,
                         VnpayGateway vnpayGateway, VnpayOrderExpiryService vnpayExpiry,
+                        StockService stockService,
                         @Value("${app.cart.hold-minutes:30}") int holdMinutes) {
         this.orderRepository = orderRepository;
         this.paymentRepository = paymentRepository;
@@ -83,6 +87,7 @@ public class OrderService {
         this.notificationService = notificationService;
         this.vnpayGateway = vnpayGateway;
         this.vnpayExpiry = vnpayExpiry;
+        this.stockService = stockService;
         this.holdMinutes = holdMinutes;
     }
 
@@ -158,6 +163,19 @@ public class OrderService {
                 product.setStatus(ProductStatus.SOLD);
             } else {
                 hasSparePart = true;
+                if (product instanceof SparePart) {
+                    // Hàng đã khóa dòng sản phẩm: số còn bán tính ra lúc này là số thật, đơn tới trước được trước
+                    int available = stockService.available(product.getProductId());
+                    if (item.getQuantity() > available) {
+                        throw new ConflictException(available <= 0
+                                ? "\"" + product.getName() + "\" vừa hết hàng, vui lòng kiểm tra lại giỏ hàng."
+                                : "\"" + product.getName() + "\" chỉ còn " + available
+                                + " sản phẩm, vui lòng giảm số lượng trong giỏ hàng.");
+                    }
+                    if (available - item.getQuantity() <= 0) {
+                        product.setStatus(ProductStatus.SOLD);   // lấy hết số cuối cùng thì chuyển sang Hết hàng
+                    }
+                }
             }
 
             OrderItem line = new OrderItem();

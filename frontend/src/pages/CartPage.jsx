@@ -36,8 +36,11 @@ export default function CartPage() {
         }
     }
 
+    // Số tối đa của một dòng: 99 và không quá số còn trong kho (phụ tùng)
+    const maxFor = (line) => Math.min(99, line.stockQuantity ?? 99)
+
     const changeQuantity = (line, value) => {
-        const n = Math.min(99, Math.max(1, Number.parseInt(value, 10) || 1))
+        const n = Math.min(maxFor(line), Math.max(1, Number.parseInt(value, 10) || 1))
         if (n !== line.quantity) run(line.cartItemId, () => updateQuantity(line.cartItemId, n))
     }
 
@@ -99,13 +102,16 @@ export default function CartPage() {
                                                 <button type="button" aria-label="Giảm" disabled={busy || line.quantity <= 1}
                                                         onClick={() => changeQuantity(line, line.quantity - 1)}>−</button>
                                                 {/* key theo số lượng: sau khi cập nhật ô nhập được dựng lại với số mới */}
-                                                <input key={line.quantity} type="number" min="1" max="99"
+                                                <input key={line.quantity} type="number" min="1" max={maxFor(line)}
                                                        defaultValue={line.quantity} disabled={busy}
                                                        aria-label={`Số lượng ${line.name}`}
                                                        onBlur={(e) => changeQuantity(line, e.target.value)}
                                                        onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur() }} />
-                                                <button type="button" aria-label="Tăng" disabled={busy || line.quantity >= 99}
+                                                <button type="button" aria-label="Tăng" disabled={busy || line.quantity >= maxFor(line)}
                                                         onClick={() => changeQuantity(line, line.quantity + 1)}>+</button>
+                                                {line.stockQuantity != null && (
+                                                    <span className="cart-line__stock">Còn {line.stockQuantity}</span>
+                                                )}
                                             </div>
                                         )}
                                     </div>

@@ -7,6 +7,7 @@ import com.nguyen.motoparts.aftersales.repository.NotificationRepository;
 import com.nguyen.motoparts.catalog.entity.Motorbike;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.ProductStatus;
 import com.nguyen.motoparts.order.entity.Order;
 import com.nguyen.motoparts.order.repository.OrderRepository;
@@ -84,6 +85,7 @@ class VnpayOrderExpiryTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired ProductRepository productRepository;
+    @Autowired StockService stockService;
     @Autowired OrderRepository orderRepository;
     @Autowired NotificationRepository notificationRepository;
     @Autowired VnpayOrderExpiryJob job;
@@ -127,7 +129,9 @@ class VnpayOrderExpiryTest {
         p.setPrice(new BigDecimal("100000"));
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
-        return productRepository.save(p);
+        SparePart saved = productRepository.save(p);
+        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        return saved;
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder b, String token) {

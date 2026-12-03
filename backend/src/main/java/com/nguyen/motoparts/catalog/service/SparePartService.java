@@ -24,13 +24,14 @@ public class SparePartService {
     private final OrderItemRepository orderItemRepository;
     private final CompatibilityRuleRepository ruleRepository;
     private final PhotoStorageService photoStorage;
+    private final StockService stockService;
 
     @Transactional
     public ProductDetailResponse create(SparePartRequest req) {
         SparePart part = new SparePart();
         requireReadyToSell(part, req.status());
         apply(req, part);
-        return ProductDetailResponse.from(sparePartRepository.save(part));
+        return detail(sparePartRepository.save(part));
     }
 
     @Transactional
@@ -40,7 +41,7 @@ public class SparePartService {
 
         requireReadyToSell(part, req.status());
         apply(req, part);
-        return ProductDetailResponse.from(part);
+        return detail(part);
     }
 
     @Transactional
@@ -83,7 +84,7 @@ public class SparePartService {
             throw e;
         }
 
-        return ProductDetailResponse.from(part);
+        return detail(part);
     }
 
     @Transactional
@@ -105,10 +106,14 @@ public class SparePartService {
         part.removePhoto(photo);
         photoStorage.deleteAfterCommit(photo.getStoragePath());
 
-        return ProductDetailResponse.from(part);
+        return detail(part);
     }
 
-    /** Chặn đặt tình trạng Có sẵn khi phụ tùng chưa có ảnh nào. */
+    private ProductDetailResponse detail(SparePart part) {
+        return ProductDetailResponse.from(part, stockService.available(part.getProductId()));
+    }
+
+    /** Chặn đặt tình trạng Có sẵn khi phụ tùng chưa có ảnh nào, hoặc khi trong kho không còn hàng. */
     private void requireReadyToSell(SparePart part, ProductStatus newStatus) {
         if (newStatus != ProductStatus.AVAILABLE) {
             return;
@@ -117,6 +122,12 @@ public class SparePartService {
             throw new ConflictException(
                     "Phụ tùng chưa có ảnh nên không đặt được tình trạng Có sẵn. "
                             + "Hãy lưu với tình trạng Hết hàng, thêm ảnh rồi chuyển sang Có sẵn.");
+        }
+        boolean hasStock = part.getProductId() != null && stockService.available(part.getProductId()) > 0;
+        if (!hasStock) {
+            throw new ConflictException(
+                    "Phụ tùng chưa có hàng trong kho nên không đặt được tình trạng Có sẵn. "
+                            + "Hãy lưu với tình trạng Hết hàng, nhập hàng rồi chuyển sang Có sẵn.");
         }
     }
 

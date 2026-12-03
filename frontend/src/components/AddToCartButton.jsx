@@ -18,6 +18,8 @@ export default function AddToCartButton({ product }) {
 
     const available = product.status === 'AVAILABLE'
     const isMotorbike = Boolean(product.motorbike)
+    // Phụ tùng: tối đa 99 và không quá số còn trong kho
+    const maxQuantity = isMotorbike ? 1 : Math.max(1, Math.min(99, product.sparePart?.stockQuantity ?? 99))
 
     async function handleAdd() {
         if (!token) {
@@ -38,7 +40,7 @@ export default function AddToCartButton({ product }) {
 
     function changeQuantity(value) {
         const n = Number.parseInt(value, 10)
-        setQuantity(Number.isNaN(n) ? 1 : Math.min(99, Math.max(1, n)))
+        setQuantity(Number.isNaN(n) ? 1 : Math.min(maxQuantity, Math.max(1, n)))
     }
 
     return (
@@ -46,7 +48,7 @@ export default function AddToCartButton({ product }) {
             {!isMotorbike && available && (
                 <label className="add-to-cart__qty">
                     Số lượng
-                    <input type="number" min="1" max="99" value={quantity}
+                    <input type="number" min="1" max={maxQuantity} value={quantity}
                            onChange={(e) => changeQuantity(e.target.value)} />
                 </label>
             )}

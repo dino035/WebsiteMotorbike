@@ -9,12 +9,26 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface OrderItemRepository extends JpaRepository<OrderItem, String> {
     boolean existsByProductId(String productId);
+
+    /**
+     * Số lượng một sản phẩm đang nằm trong các đơn có trạng thái khác {@code excluded} (truyền CANCELLED).
+     * Đây là vế "đã bán" của công thức tồn kho: đơn đã đặt (kể cả chưa xác nhận) đã giữ hàng, đơn hủy thì trả hàng.
+     */
+    @Query("select coalesce(sum(i.quantity), 0) from OrderItem i where i.productId = :productId and i.order.status <> :excluded")
+    long sumQuantityExcludingStatus(@Param("productId") String productId, @Param("excluded") OrderStatus excluded);
+
+    /** Như trên cho nhiều sản phẩm; mỗi dòng {productId, tổng}. Sản phẩm chưa có đơn thì không có dòng. */
+    @Query("select i.productId, sum(i.quantity) from OrderItem i "
+            + "where i.productId in :productIds and i.order.status <> :excluded group by i.productId")
+    List<Object[]> sumQuantityExcludingStatusFor(@Param("productIds") Collection<String> productIds,
+                                                 @Param("excluded") OrderStatus excluded);
 
     /** Khách đã mua sản phẩm này trong một đơn có trạng thái cho trước (dùng cho Verified Purchase). */
     boolean existsByProductIdAndOrder_AccountIdAndOrder_Status(

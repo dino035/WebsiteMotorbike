@@ -4,6 +4,7 @@ import client from '../api/client';
 import { apiError } from '../utils/apiError';
 import AdminNav from '../components/AdminNav';
 import PhotoManager from '../components/PhotoManager';
+import StockPanel from '../components/StockPanel';
 import './AdminProducts.css';
 
 const EMPTY = {
@@ -56,6 +57,14 @@ export default function AdminSparePartFormPage() {
             ignore = true;
         };
     }, [isEdit, productId]);
+
+    // Nhập hàng có thể mở bán lại phụ tùng đang Hết hàng: lấy lại tình trạng mới nhất, giữ nguyên các ô đang sửa
+    function refreshStatus() {
+        client
+            .get(`/products/${productId}`)
+            .then((res) => setForm((prev) => ({ ...prev, status: res.data.status })))
+            .catch(() => {});
+    }
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -151,7 +160,7 @@ export default function AdminSparePartFormPage() {
 
                     {!isEdit && (
                         <p className="ap-hint">
-                            Phụ tùng mới phải lưu ở tình trạng Hết hàng. Thêm ảnh rồi mới
+                            Phụ tùng mới phải lưu ở tình trạng Hết hàng. Nhập hàng vào kho và thêm ảnh rồi mới
                             chuyển sang Có sẵn được.
                         </p>
                     )}
@@ -181,6 +190,8 @@ export default function AdminSparePartFormPage() {
                     {saving ? 'Đang lưu…' : isEdit ? 'Lưu thay đổi' : 'Tạo phụ tùng'}
                 </button>
             </form>
+
+            {isEdit && <StockPanel productId={productId} onChange={refreshStatus} />}
 
             {isEdit && (
                 <PhotoManager

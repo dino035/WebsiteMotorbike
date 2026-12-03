@@ -33,10 +33,16 @@ public record ProductDetailResponse(
     }
 
 
-    public record SparePartInfo(String partType, String partOriginLabel, PartOriginType partOrigin) {
+    /** stockQuantity: số còn bán (tồn kho), tính từ phiếu nhập và đơn chưa hủy. */
+    public record SparePartInfo(String partType, String partOriginLabel, PartOriginType partOrigin, int stockQuantity) {
     }
 
+    /** Cho xe máy (không có tồn kho). Phụ tùng phải gọi bản có stockQuantity. */
     public static ProductDetailResponse from(Product p) {
+        return from(p, 0);
+    }
+
+    public static ProductDetailResponse from(Product p, int stockQuantity) {
         List<ProductDetailResponse.PhotoResponse> photos = List.of();
         ProductDetailResponse.MotorbikeInfo motorbike = null;
         SparePartInfo sparePart = null;
@@ -57,7 +63,7 @@ public record ProductDetailResponse(
             photos = s.getPhotos().stream()
                     .map(ph -> new PhotoResponse(ph.getPhotoId(), ph.getImageUrl(), ph.getCaption()))
                     .toList();
-            sparePart = new SparePartInfo(s.getPartType(), s.getPartOrigin() == null ? null : s.getPartOrigin().getLabel(), s.getPartOrigin());
+            sparePart = new SparePartInfo(s.getPartType(), s.getPartOrigin() == null ? null : s.getPartOrigin().getLabel(), s.getPartOrigin(), stockQuantity);
         }
 
         return new ProductDetailResponse(p.getProductId(), p.getName(), p.getPrice(), p.getStatus(), p.getStatus().getLabel(), p.getTypeCode(), p.getProductType(), p.getDetail(), photos, motorbike, sparePart);

@@ -3,6 +3,7 @@ package com.nguyen.motoparts.compatibility.service;
 import com.nguyen.motoparts.catalog.dto.ProductSummaryResponse;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.SparePartRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.exception.BadRequestException;
 import com.nguyen.motoparts.common.exception.ResourceNotFoundException;
 import com.nguyen.motoparts.compatibility.dto.CreateRulesRequest;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +27,7 @@ public class CompatibilityRuleService {
     private final CompatibilityRuleRepository ruleRepository;
     private final VehicleModelRepository vehicleModelRepository;
     private final SparePartRepository sparePartRepository;
+    private final StockService stockService;
 
     @Transactional
     public CreateRulesResult createRules(CreateRulesRequest req, String adminAccountId) {
@@ -91,9 +94,10 @@ public class CompatibilityRuleService {
         if (!vehicleModelRepository.existsById(modelId)) {
             throw new ResourceNotFoundException("Không tìm thấy dòng xe.");
         }
-        return ruleRepository.findCompatibleParts(modelId)
-                .stream()
-                .map(ProductSummaryResponse::from)
+        List<SparePart> parts = ruleRepository.findCompatibleParts(modelId);
+        Map<String, Integer> stock = stockService.availableFor(parts.stream().map(SparePart::getProductId).toList());
+        return parts.stream()
+                .map(p -> ProductSummaryResponse.from(p, stock.get(p.getProductId())))
                 .toList();
     }
 }

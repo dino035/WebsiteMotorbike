@@ -7,6 +7,7 @@ import com.nguyen.motoparts.aftersales.repository.NotificationRepository;
 import com.nguyen.motoparts.catalog.entity.Motorbike;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.catalog.repository.ProductRepository;
+import com.nguyen.motoparts.catalog.service.StockService;
 import com.nguyen.motoparts.common.enums.ProductStatus;
 import com.nguyen.motoparts.order.repository.OnlinePaymentRepository;
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,7 @@ class VnpayPaymentTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired ProductRepository productRepository;
+    @Autowired StockService stockService;
     @Autowired NotificationRepository notificationRepository;
     @Autowired OnlinePaymentRepository onlinePaymentRepository;
 
@@ -117,7 +119,9 @@ class VnpayPaymentTest {
         p.setPrice(new BigDecimal(price));
         p.setStatus(ProductStatus.AVAILABLE);
         p.setPartType("Nhot");
-        return productRepository.save(p);
+        SparePart saved = productRepository.save(p);
+        stockService.receive(saved.getProductId(), 1000, "test");   // phải có hàng trong kho mới đặt được
+        return saved;
     }
 
     private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder b, String token) {
