@@ -60,6 +60,7 @@ public class ProductListServlet extends HttpServlet {
 
         Flash.consume(request);
         request.setAttribute("products", products);
+        request.setAttribute("anhBia", ProductDB.coverPhotos(products));
         request.getRequestDispatcher("/WEB-INF/views/product-list.jsp").forward(request, response);
     }
 }

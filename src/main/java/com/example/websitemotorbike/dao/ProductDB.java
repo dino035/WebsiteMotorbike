@@ -6,9 +6,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.TypedQuery;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import com.example.websitemotorbike.model.ProductStatus;
 import java.math.BigDecimal;
+import java.util.Map;
 
 public class ProductDB {
     public static List<Product> selectAll(){
@@ -107,6 +110,40 @@ public class ProductDB {
             return q.getResultList();
         } finally {
             em.close();
+        }
+    }
+
+    public static Map<String, String> coverPhotos(List<Product> products) {
+        Map<String, String> anh = new HashMap<>();
+        if (products == null || products.isEmpty()) {
+            return anh;
+        }
+        List<String> ids = new ArrayList<>();
+        for (Product p : products) {
+            ids.add(p.getProductId());
+        }
+
+        EntityManager em = DBUtil.getEmFactory().createEntityManager();
+        try {
+            gomAnh(em.createQuery(
+                            "SELECT p.motorbike.productId, p.imageUrl FROM VehiclePhoto p "
+                                    + "WHERE p.motorbike.productId IN :ids ORDER BY p.photoId", Object[].class)
+                    .setParameter("ids", ids).getResultList(), anh);
+
+            gomAnh(em.createQuery(
+                            "SELECT p.sparePart.productId, p.imageUrl FROM SparePartPhoto p "
+                                    + "WHERE p.sparePart.productId IN :ids ORDER BY p.photoId", Object[].class)
+                    .setParameter("ids", ids).getResultList(), anh);
+        } finally {
+            em.close();
+        }
+        return anh;
+    }
+
+    /** Mỗi sản phẩm chỉ giữ ảnh đầu tiên, các ảnh sau bỏ qua. */
+    private static void gomAnh(List<Object[]> hang, Map<String, String> anh) {
+        for (Object[] r : hang) {
+            anh.putIfAbsent((String) r[0], (String) r[1]);
         }
     }
 }

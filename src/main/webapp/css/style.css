@@ -1,3 +1,4 @@
+@charset "UTF-8";
 /* style.css - giao diện chung (Nhóm 2). account.css của Nhóm 1 nạp sau và chỉ ghi đè vài lớp nhỏ.
    Phong cách: nền trắng, chữ đậm in hoa, nút đen bo tròn, điểm nhấn đỏ. */
 
@@ -858,3 +859,71 @@ body td form .btn-danger.btn-danger:hover {
     background: var(--accent-dark);
     color: #fff;
 }
+
+/* ---------- Menu tài khoản trên thanh điều hướng.
+   Chuyển thể từ Lucian UX/UI Prompt #408 · MIT License (c) 2026 Seokwoooo ---------- */
+nav .tk-day { flex: 1; }
+
+.tk { position: relative; display: flex; align-items: center; }
+
+nav .tk-nut {
+    width: 40px; height: 40px; margin: 0; padding: 0;
+    border: 0; border-radius: 50%;
+    background: var(--soft); color: var(--ink);
+    display: grid; place-items: center; cursor: pointer;
+    transition: box-shadow .3s, transform .45s cubic-bezier(.34, 1.45, .64, 1);
+}
+nav .tk-nut:hover { background: var(--soft); transform: scale(1.05); }
+nav .tk-nut:active { transform: scale(.94); transition-duration: .3s, .1s; }
+nav .tk-nut[aria-expanded="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--accent); }
+nav .tk-nut svg {
+    width: 22px; height: 22px; fill: none; stroke: var(--ink);
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.tk-bang {
+    position: absolute; right: 0; top: calc(100% - 10px); z-index: 30;
+    min-width: 236px; padding: 6px; border-radius: 16px; background: #fff;
+    box-shadow: inset 0 0 0 1px var(--line),
+    0 22px 44px -18px rgba(17, 17, 17, .40),
+    0 4px 12px -6px rgba(17, 17, 17, .14);
+    transform-origin: 85% -10px; transform: scale(.16);
+    opacity: 0; visibility: hidden;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s, visibility 0s .28s;
+}
+.tk.is-open .tk-bang {
+    transform: none; opacity: 1; visibility: visible;
+    transition: transform .55s cubic-bezier(.34, 1.45, .64, 1), opacity .15s, visibility 0s;
+}
+.tk-bang > * {
+    position: relative; opacity: 0; transform: translateY(-6px);
+    transition: opacity .15s, transform .35s cubic-bezier(.34, 1.45, .64, 1);
+}
+.tk.is-open .tk-bang > * { opacity: 1; transform: none; transition-delay: calc(70ms + var(--i) * 35ms); }
+
+.tk-dau { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; }
+.tk-dau b { font-size: 13.5px; font-weight: 650; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.tk-dau span {
+    font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0;
+    overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Các mục nằm trong <nav> nên dính luật "nav a"; selector có class nên thắng. */
+nav .tk-bang a {
+    display: flex; align-items: center; gap: 10px;
+    height: 36px; padding: 0 10px;
+    border: 0; border-bottom: 0; border-radius: 10px;
+    background: none; color: var(--ink);
+    font-size: 13.5px; font-weight: 500;
+    text-transform: none; letter-spacing: 0; text-decoration: none;
+}
+nav .tk-bang a:hover { background: var(--soft); color: var(--ink); border-bottom: 0; }
+nav .tk-bang a svg {
+    width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted);
+    stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+nav .tk-bang a.tk-thoat { color: var(--accent); }
+nav .tk-bang a.tk-thoat svg { stroke: var(--accent); }
+nav .tk-bang a.tk-thoat:hover { background: #fdeeee; color: var(--accent); }
+
+.tk-ngan { height: 1px; margin: 5px 4px; background: var(--line); }
