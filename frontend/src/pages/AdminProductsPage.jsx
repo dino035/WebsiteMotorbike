@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
 import { apiError } from '../utils/apiError';
+import { formatPrice } from '../utils/format';
 import AdminNav from '../components/AdminNav';
 import './AdminProducts.css';
 
@@ -136,7 +137,7 @@ export default function AdminProductsPage() {
                                 <td>{p.name}</td>
                                 <td>{p.productType}</td>
                                 <td>{p.detail}</td>
-                                <td>{p.price.toLocaleString('vi-VN')} đ</td>
+                                <td>{formatPrice(p.price)}</td>
                                 <td>{p.statusLabel}</td>
                                 <td>{p.typeCode === 'Motorbike' ? '—' : (p.stockQuantity ?? 0)}</td>
                                 <td className="ap-row-actions">

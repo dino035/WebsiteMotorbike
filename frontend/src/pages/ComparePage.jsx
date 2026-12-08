@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import client from '../api/client';
 import { apiError } from '../utils/apiError';
+import { formatPrice } from '../utils/format';
 import './ComparePage.css';
 
 const MIN_COMPARE = 2;
@@ -116,7 +117,7 @@ export default function ComparePage() {
                                         <span className="cmp-card-name">{bike.name}</span>
                                         <span className="cmp-card-detail">{bike.detail}</span>
                                         <span className="cmp-card-price">
-                                            {bike.price.toLocaleString('vi-VN')} đ
+                                            {formatPrice(bike.price)}
                                         </span>
                                     </label>
                                 </li>
@@ -169,7 +170,7 @@ export default function ComparePage() {
                             <th>Giá</th>
                             {items.map((item) => (
                                 <td key={item.productId} className={item.bestPrice ? 'cmp-best' : ''}>
-                                    {item.price.toLocaleString('vi-VN')} đ
+                                    {formatPrice(item.price)}
                                 </td>
                             ))}
                         </tr>
