@@ -15,7 +15,7 @@ export default function AddToCartButton({ product }) {
     const navigate = useNavigate()
     const location = useLocation()
 
-    const [quantity, setQuantity] = useState(1)
+    const [quantityText, setQuantityText] = useState('1')
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState({ type: '', text: '' })
 
@@ -23,16 +23,24 @@ export default function AddToCartButton({ product }) {
     const isMotorbike = Boolean(product.motorbike)
     const maxQuantity = isMotorbike ? 1 : Math.max(1, Math.min(99, product.sparePart?.stockQuantity ?? 99))
 
-    /** Thêm sản phẩm vào giỏ; chưa đăng nhập thì chuyển sang trang đăng nhập rồi quay lại. */
+    /**
+     * Thêm sản phẩm vào giỏ; chưa đăng nhập thì chuyển sang trang đăng nhập rồi quay lại. Số lượng phải là số nguyên
+     * từ 1 đến mức tối đa: nhập 0, để trống hay vượt mức thì báo lỗi, không tự đổi sang số khác rồi vẫn thêm.
+     */
     async function handleAdd() {
         if (!token) {
             navigate('/login', { state: { from: location.pathname } })
             return
         }
+        const quantity = isMotorbike ? 1 : Number(quantityText)
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity) {
+            setMessage({ type: 'error', text: `Số lượng phải là số nguyên từ 1 đến ${maxQuantity}.` })
+            return
+        }
         setBusy(true)
         setMessage({ type: '', text: '' })
         try {
-            await add(product.productId, isMotorbike ? 1 : quantity)
+            await add(product.productId, quantity)
             setMessage({ type: 'ok', text: isMotorbike ? 'Đã thêm xe vào giỏ và tạm giữ cho bạn.' : 'Đã thêm vào giỏ hàng.' })
         } catch (err) {
             setMessage({ type: 'error', text: apiError(err, 'Không thêm được vào giỏ hàng.') })
@@ -41,10 +49,10 @@ export default function AddToCartButton({ product }) {
         }
     }
 
-    /** Nhận số lượng khách nhập, ép về khoảng từ 1 đến số tối đa. */
+    /** Nhận chữ khách đang gõ và xóa thông báo cũ; việc kiểm tra số lượng làm lúc bấm thêm. */
     function changeQuantity(value) {
-        const n = Number.parseInt(value, 10)
-        setQuantity(Number.isNaN(n) ? 1 : Math.min(maxQuantity, Math.max(1, n)))
+        setQuantityText(value)
+        setMessage({ type: '', text: '' })
     }
 
     return (
@@ -52,7 +60,7 @@ export default function AddToCartButton({ product }) {
             {!isMotorbike && available && (
                 <label className="add-to-cart__qty">
                     Số lượng
-                    <input type="number" min="1" max={maxQuantity} value={quantity}
+                    <input type="number" min="1" max={maxQuantity} value={quantityText}
                            onChange={(e) => changeQuantity(e.target.value)} />
                 </label>
             )}
