@@ -76,18 +76,26 @@
             <c:if test="${product.typeCode == 'SparePart'}">
                 <tr><th>Loại phụ tùng</th><td><c:out value="${product.partType}"/></td></tr>
                 <tr><th>Nguồn gốc</th><td><c:out value="${product.partOrigin.label}"/></td></tr>
+                <tr><th>Còn lại</th>
+                    <td>
+                        <c:choose>
+                            <c:when test="${conLai > 0}"><c:out value="${conLai}"/> sản phẩm</c:when>
+                            <c:otherwise><span class="badge badge-sold">Tạm hết hàng</span></c:otherwise>
+                        </c:choose>
+                    </td>
+                </tr>
             </c:if>
         </table>
 
-        <%-- Thêm vào giỏ: chỉ khi còn hàng --%>
-        <c:if test="${product.status == 'AVAILABLE'}">
+        <%-- Thêm vào giỏ: chỉ khi còn hàng, và với phụ tùng thì phải còn tồn kho --%>
+        <c:if test="${product.status == 'AVAILABLE' and (product.typeCode != 'SparePart' or conLai > 0)}">
             <c:choose>
                 <c:when test="${not empty sessionScope.currentUser}">
                     <form method="post" action="${pageContext.request.contextPath}/cart/add">
                         <input type="hidden" name="productId" value="<c:out value='${product.productId}'/>">
                         <c:if test="${product.typeCode == 'SparePart'}">
                             <label>Số lượng:
-                                <input type="number" name="quantity" value="1" min="1" max="99" required>
+                                <input type="number" name="quantity" value="1" min="1" max="${conLai}" required>
                             </label>
                         </c:if>
                         <button type="submit">Thêm vào giỏ</button>

@@ -214,4 +214,20 @@ public class CartDB {
         q.setParameter("cutoff", cutoff);
         return q.getSingleResult();
     }
+
+    /** Số lượng của một sản phẩm đang nằm trong giỏ của tài khoản, 0 nếu chưa có. */
+    public static int quantityInCart(String accountId, String productId) {
+        EntityManager em = DBUtil.getEmFactory().createEntityManager();
+        try {
+            Number n = em.createQuery(
+                            "SELECT COALESCE(SUM(i.quantity), 0) FROM CartItem i "
+                                    + "WHERE i.cart.accountId = :acc AND i.productId = :id", Number.class)
+                    .setParameter("acc", accountId)
+                    .setParameter("id", productId)
+                    .getSingleResult();
+            return n.intValue();
+        } finally {
+            em.close();
+        }
+    }
 }

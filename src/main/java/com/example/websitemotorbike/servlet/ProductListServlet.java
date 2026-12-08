@@ -1,6 +1,7 @@
 package com.example.websitemotorbike.servlet;
 
 import com.example.websitemotorbike.dao.ProductDB;
+import com.example.websitemotorbike.dao.StockDB;
 import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.ProductStatus;
 import jakarta.servlet.ServletException;
@@ -61,6 +62,7 @@ public class ProductListServlet extends HttpServlet {
         Flash.consume(request);
         request.setAttribute("products", products);
         request.setAttribute("anhBia", ProductDB.coverPhotos(products));
+        request.setAttribute("conLai", StockDB.available(StockDB.idsOf(products)));
         request.getRequestDispatcher("/WEB-INF/views/product-list.jsp").forward(request, response);
     }
 }

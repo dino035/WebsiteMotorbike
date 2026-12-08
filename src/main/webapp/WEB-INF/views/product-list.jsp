@@ -66,8 +66,8 @@
     <c:when test="${isAdmin}">
         <table>
             <tr>
-                <th>Tên</th><th>Giá</th><th>Loại</th><th>Tình trạng</th><th>Chi tiết</th>
-                <th>Xóa</th><th>Chỉnh sửa</th>
+                <th>Tên</th><th>Giá</th><th>Loại</th><th>Tình trạng</th><th class="num">Còn bán</th>
+                <th>Chi tiết</th><th>Xóa</th><th>Chỉnh sửa</th>
             </tr>
             <c:forEach var="product" items="${products}">
                 <tr>
@@ -79,6 +79,14 @@
                     <td><fmt:formatNumber value="${product.price}" type="number" groupingUsed="true"/></td>
                     <td><c:out value="${product.productType}"/></td>
                     <td><c:out value="${product.status.label}"/></td>
+                    <td class="num">
+                        <c:choose>
+                            <c:when test="${product.typeCode == 'SparePart'}">
+                                <c:out value="${conLai[product.productId]}"/>
+                            </c:when>
+                            <c:otherwise>-</c:otherwise>
+                        </c:choose>
+                    </td>
                     <td><c:out value="${product.detail}"/></td>
                     <td>
                         <form method="post" action="${pageContext.request.contextPath}/products/delete"
@@ -99,7 +107,9 @@
     <c:otherwise>
         <div class="sp-luoi">
             <c:forEach var="product" items="${products}">
-                <c:set var="conHang" value="${product.status == 'AVAILABLE'}"/>
+                <%-- Phụ tùng còn hàng khi cờ AVAILABLE VÀ tồn kho lớn hơn 0; xe máy chỉ xét cờ --%>
+                <c:set var="conHang" value="${product.status == 'AVAILABLE'
+                        and (product.typeCode != 'SparePart' or conLai[product.productId] > 0)}"/>
                 <c:set var="anh" value="${anhBia[product.productId]}"/>
                 <article class="sp-the">
                     <div class="sp-anh">
@@ -112,7 +122,11 @@
                             </c:otherwise>
                         </c:choose>
                         <span class="sp-nhan ${conHang ? 'is-con' : 'is-het'}">
-                            <c:out value="${product.status.label}"/>
+                            <c:choose>
+                                <%-- Cờ vẫn bật nhưng kho rỗng: nói rõ là tạm hết chứ không phải đã bán --%>
+                                <c:when test="${not conHang and product.status == 'AVAILABLE'}">Tạm hết hàng</c:when>
+                                <c:otherwise><c:out value="${product.status.label}"/></c:otherwise>
+                            </c:choose>
                         </span>
                     </div>
 

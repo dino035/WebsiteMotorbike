@@ -2,6 +2,7 @@ package com.example.websitemotorbike.servlet;
 
 import com.example.websitemotorbike.dao.CartDB;
 import com.example.websitemotorbike.dao.ProductDB;
+import com.example.websitemotorbike.dao.StockDB;
 import com.example.websitemotorbike.model.Motorbike;
 import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.ProductStatus;
@@ -43,6 +44,19 @@ public class CartAddServlet extends HttpServlet {
             }
             if (product.getStatus() != ProductStatus.AVAILABLE) {
                 throw new IllegalArgumentException("Sản phẩm này đã hết hàng");
+            }
+
+            // Phụ tùng: chặn theo số còn bán, cộng cả phần đang nằm sẵn trong giỏ (SRS QĐ02)
+            if (!(product instanceof Motorbike)) {
+                int conLai = StockDB.available(product.getProductId());
+                if (conLai == 0) {
+                    throw new IllegalArgumentException("Phụ tùng này đã hết hàng");
+                }
+                int dangCo = CartDB.quantityInCart(user.getAccountId(), product.getProductId());
+                if (dangCo + quantity > conLai) {
+                    throw new IllegalArgumentException("Phụ tùng này chỉ còn " + conLai + " sản phẩm"
+                            + (dangCo > 0 ? ", giỏ của bạn đã có " + dangCo : ""));
+                }
             }
 
             boolean unique = product instanceof Motorbike;

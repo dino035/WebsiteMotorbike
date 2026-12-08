@@ -2,6 +2,7 @@ package com.example.websitemotorbike.servlet;
 
 import com.example.websitemotorbike.dao.CartDB;
 import com.example.websitemotorbike.dao.ProductDB;
+import com.example.websitemotorbike.dao.StockDB;
 import com.example.websitemotorbike.model.CartItem;
 import com.example.websitemotorbike.model.Motorbike;
 import com.example.websitemotorbike.model.Product;
@@ -40,8 +41,16 @@ public class CartUpdateServlet extends HttpServlet {
                 throw new IllegalArgumentException("Không tìm thấy sản phẩm trong giỏ hàng");
             }
             Product product = ProductDB.selectById(item.getProductId());
+            if (product == null) {
+                throw new IllegalArgumentException("Sản phẩm này không còn tồn tại, vui lòng xóa khỏi giỏ hàng");
+            }
             if (product instanceof Motorbike) {
                 throw new IllegalArgumentException("Mỗi chiếc xe chỉ mua được 1 chiếc");
+            }
+
+            int conLai = StockDB.available(product.getProductId());
+            if (quantity > conLai) {
+                throw new IllegalArgumentException("Phụ tùng này chỉ còn " + conLai + " sản phẩm");
             }
 
             CartDB.updateQuantity(user.getAccountId(), item.getCartItemId(), quantity);

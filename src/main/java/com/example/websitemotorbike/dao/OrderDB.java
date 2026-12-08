@@ -90,6 +90,13 @@ public class OrderDB {
                     product.setStatus(ProductStatus.SOLD);
                 } else {
                     hasSparePart = true;
+                    // Kiểm lại trong cùng giao dịch, dưới khóa dòng sản phẩm của lockAndLoad:
+                    // hai khách cùng mua món cuối thì người sau bị chặn ở đây
+                    int conLai = StockDB.available(em, product.getProductId());
+                    if (item.getQuantity() > conLai) {
+                        throw new IllegalArgumentException("Phụ tùng \"" + product.getName()
+                                + "\" chỉ còn " + conLai + " sản phẩm, vui lòng sửa lại giỏ hàng");
+                    }
                 }
 
                 OrderItem orderItem = new OrderItem();

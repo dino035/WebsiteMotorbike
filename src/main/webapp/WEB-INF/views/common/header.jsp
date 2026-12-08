@@ -47,32 +47,36 @@
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg>
                                 <span>Thêm sản phẩm</span>
                             </a>
-                            <a href="${ctx}/admin/orders" role="menuitem" tabindex="-1" style="--i:2">
+                            <a href="${ctx}/admin/stock" role="menuitem" tabindex="-1" style="--i:2">
+                                <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 6.5 9 3l6 3.5v5L9 15l-6-3.5z"/><path d="M3 6.5 9 10l6-3.5M9 10v5"/></svg>
+                                <span>Nhập kho</span>
+                            </a>
+                            <a href="${ctx}/admin/orders" role="menuitem" tabindex="-1" style="--i:3">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12v10H3z"/><path d="M3 8h12"/></svg>
                                 <span>Quản lý đơn hàng</span>
                             </a>
-                            <a href="${ctx}/admin/installations" role="menuitem" tabindex="-1" style="--i:3">
+                            <a href="${ctx}/admin/installations" role="menuitem" tabindex="-1" style="--i:4">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="2.4"/><path d="M9 2v2M9 14v2M2 9h2M14 9h2"/></svg>
                                 <span>Quản lý lắp đặt</span>
                             </a>
-                            <a href="${ctx}/admin/warranty" role="menuitem" tabindex="-1" style="--i:4">
+                            <a href="${ctx}/admin/warranty" role="menuitem" tabindex="-1" style="--i:5">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2l6 2.5v4C15 12 12.6 15 9 16c-3.6-1-6-4-6-7.5v-4z"/></svg>
                                 <span>Quản lý bảo hành</span>
                             </a>
-                            <a href="${ctx}/admin/accounts" role="menuitem" tabindex="-1" style="--i:5">
+                            <a href="${ctx}/admin/accounts" role="menuitem" tabindex="-1" style="--i:6">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6.2" r="3.2"/><path d="M3 16c.6-3.2 3-5 6-5s5.4 1.8 6 5"/></svg>
                                 <span>Quản lý tài khoản</span>
                             </a>
-                            <a href="${ctx}/admin/reports" role="menuitem" tabindex="-1" style="--i:6">
+                            <a href="${ctx}/admin/reports" role="menuitem" tabindex="-1" style="--i:7">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15V8M8 15V3M13 15v-5"/></svg>
                                 <span>Báo cáo</span>
                             </a>
-                            <div class="tk-ngan" role="separator" style="--i:7"></div>
-                            <a href="${ctx}/notifications" role="menuitem" tabindex="-1" style="--i:8">
+                            <div class="tk-ngan" role="separator" style="--i:8"></div>
+                            <a href="${ctx}/notifications" role="menuitem" tabindex="-1" style="--i:9">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7.5a4.5 4.5 0 0 1 9 0c0 3 1 4.5 1 4.5h-11s1-1.5 1-4.5z"/><path d="M7.5 14.5a1.6 1.6 0 0 0 3 0"/></svg>
                                 <span>Thông báo</span>
                             </a>
-                            <a class="tk-thoat" href="${ctx}/logout" role="menuitem" tabindex="-1" style="--i:9">
+                            <a class="tk-thoat" href="${ctx}/logout" role="menuitem" tabindex="-1" style="--i:10">
                                 <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3H4.5A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7"/><path d="M11.5 12.5 15 9l-3.5-3.5M15 9H7.5"/></svg>
                                 <span>Đăng xuất</span>
                             </a>

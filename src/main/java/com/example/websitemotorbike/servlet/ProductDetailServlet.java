@@ -1,7 +1,6 @@
 package com.example.websitemotorbike.servlet;
 
-import com.example.websitemotorbike.dao.ProductDB;
-import com.example.websitemotorbike.dao.ProductReviewDB;
+import com.example.websitemotorbike.dao.*;
 import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.User;
 import com.example.websitemotorbike.util.Flash;
@@ -13,8 +12,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
-import com.example.websitemotorbike.dao.VehiclePhotoDB;
-import com.example.websitemotorbike.dao.SparePartPhotoDB;
 
 @WebServlet("/products/detail")
 public class ProductDetailServlet extends HttpServlet {
@@ -40,6 +37,10 @@ public class ProductDetailServlet extends HttpServlet {
             request.setAttribute("photos", VehiclePhotoDB.selectByMotorbikeId(product.getProductId()));
         } else if ("SparePart".equals(product.getTypeCode())) {
             request.setAttribute("photos", SparePartPhotoDB.selectBySparePartId(product.getProductId()));
+        }
+
+        if ("SparePart".equals(product.getTypeCode())) {
+            request.setAttribute("conLai", StockDB.available(product.getProductId()));
         }
 
         request.setAttribute("reviews", ProductReviewDB.selectByProductId(product.getProductId()));
