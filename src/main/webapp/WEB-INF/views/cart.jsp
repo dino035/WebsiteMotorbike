@@ -1,6 +1,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <!DOCTYPE html>
 <html>
 <head>
@@ -8,80 +9,107 @@
     <title>Giỏ hàng</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/account.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/ux.css">
 </head>
-<body>
+<body class="ux">
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
-    <h1>Giỏ hàng</h1>
+<h1>Giỏ hàng</h1>
 
-    <c:if test="${not empty flashMessage}">
-        <p class="msg-ok"><c:out value="${flashMessage}"/></p>
-    </c:if>
-    <c:if test="${not empty flashError}">
-        <p class="msg-error"><c:out value="${flashError}"/></p>
-    </c:if>
-    <c:forEach var="notice" items="${notices}">
-        <p class="msg-notice"><c:out value="${notice}"/></p>
-    </c:forEach>
+<ol class="bc">
+    <li class="is-cur"><span class="bc-cham">1</span><span class="bc-ten">Giỏ hàng</span></li>
+    <li><span class="bc-cham">2</span><span class="bc-ten">Đặt hàng</span></li>
+    <li><span class="bc-cham">3</span><span class="bc-ten">Thanh toán</span></li>
+    <li><span class="bc-cham">4</span><span class="bc-ten">Hoàn tất</span></li>
+</ol>
 
-    <c:choose>
-        <c:when test="${empty lines}">
+<c:if test="${not empty flashMessage}">
+    <p class="msg-ok"><c:out value="${flashMessage}"/></p>
+</c:if>
+<c:if test="${not empty flashError}">
+    <p class="msg-error"><c:out value="${flashError}"/></p>
+</c:if>
+<c:forEach var="notice" items="${notices}">
+    <p class="msg-notice"><c:out value="${notice}"/></p>
+</c:forEach>
+
+<c:choose>
+    <c:when test="${empty lines}">
+        <div class="gh-trong">
             <p>Giỏ hàng của bạn đang trống.</p>
-            <p><a href="${pageContext.request.contextPath}/products">Xem danh sách sản phẩm</a></p>
-        </c:when>
-        <c:otherwise>
-            <table>
-                <tr>
-                    <th>Sản phẩm</th>
-                    <th>Loại</th>
-                    <th class="num">Đơn giá</th>
-                    <th>Số lượng</th>
-                    <th class="num">Thành tiền</th>
-                    <th>Xóa</th>
-                </tr>
-                <c:forEach var="line" items="${lines}">
-                    <tr>
-                        <td>
-                            <a href="${pageContext.request.contextPath}/products/detail?id=<c:out value='${line.productId}'/>">
-                                <c:out value="${line.name}"/>
-                            </a>
-                        </td>
-                        <td><c:out value="${line.productType}"/></td>
-                        <td class="num"><fmt:formatNumber value="${line.unitPrice}" type="number" groupingUsed="true"/></td>
-                        <td>
-                            <c:choose>
-                                <c:when test="${line.motorbike}">1</c:when>
-                                <c:otherwise>
-                                    <form class="inline-form" action="${pageContext.request.contextPath}/cart/update" method="post">
-                                        <input type="hidden" name="cartItemId" value="<c:out value='${line.cartItemId}'/>">
-                                        <input type="number" name="quantity" min="1" max="99" value="${line.quantity}">
-                                        <input type="submit" value="Cập nhật">
-                                    </form>
-                                </c:otherwise>
-                            </c:choose>
-                        </td>
-                        <td class="num"><fmt:formatNumber value="${line.lineTotal}" type="number" groupingUsed="true"/></td>
-                        <td>
-                            <form class="inline-form" action="${pageContext.request.contextPath}/cart/remove" method="post">
-                                <input type="hidden" name="cartItemId" value="<c:out value='${line.cartItemId}'/>">
-                                <input type="submit" class="btn-danger" value="Xóa" onclick="return confirm('Xóa sản phẩm này khỏi giỏ hàng?')">
-                            </form>
-                        </td>
-                    </tr>
-                </c:forEach>
-            </table>
+            <a class="gh-chinh" style="max-width:260px;margin:0 auto;"
+               href="${pageContext.request.contextPath}/products">Xem danh sách sản phẩm</a>
+        </div>
+    </c:when>
 
-            <p class="cart-total">Tổng cộng: <fmt:formatNumber value="${total}" type="number" groupingUsed="true"/></p>
-            <c:set var="hasMotorbike" value="false"/>
-            <c:forEach var="line" items="${lines}">
-                <c:if test="${line.motorbike}">
-                    <c:set var="hasMotorbike" value="true"/>
+    <c:otherwise>
+        <c:set var="coXe" value="false"/>
+        <c:forEach var="line" items="${lines}">
+            <c:if test="${line.motorbike}"><c:set var="coXe" value="true"/></c:if>
+        </c:forEach>
+
+        <div class="gh">
+            <div class="gh-ds">
+                <c:forEach var="line" items="${lines}">
+                    <article class="gh-dong">
+                        <div class="gh-tt">
+                            <p class="gh-ten">
+                                <a href="${pageContext.request.contextPath}/products/detail?id=<c:out value='${line.productId}'/>">
+                                    <c:out value="${line.name}"/>
+                                </a>
+                            </p>
+                            <p class="gh-loai"><c:out value="${line.productType}"/></p>
+                            <p class="gh-dg">
+                                Đơn giá <fmt:formatNumber value="${line.unitPrice}" type="number" groupingUsed="true"/> đ
+                            </p>
+                        </div>
+
+                        <c:choose>
+                            <c:when test="${line.motorbike}">
+                                <%-- Xe là hàng độc nhất, số lượng luôn bằng 1 --%>
+                                <span class="gh-mot">1 chiếc</span>
+                            </c:when>
+                            <c:otherwise>
+                                <form class="gh-sl" action="${pageContext.request.contextPath}/cart/update" method="post">
+                                    <input type="hidden" name="cartItemId" value="<c:out value='${line.cartItemId}'/>">
+                                    <input type="number" name="quantity" min="1" max="99" value="${line.quantity}">
+                                    <button type="submit" class="gh-nho">Cập nhật</button>
+                                </form>
+                            </c:otherwise>
+                        </c:choose>
+
+                        <span class="gh-tien">
+                            <fmt:formatNumber value="${line.lineTotal}" type="number" groupingUsed="true"/> đ
+                        </span>
+
+                        <form class="gh-xoa" action="${pageContext.request.contextPath}/cart/remove" method="post"
+                              onsubmit="return confirm('Xóa sản phẩm này khỏi giỏ hàng?')">
+                            <input type="hidden" name="cartItemId" value="<c:out value='${line.cartItemId}'/>">
+                            <button type="submit" class="gh-nho is-xoa">Xóa</button>
+                        </form>
+                    </article>
+                </c:forEach>
+            </div>
+
+            <aside class="gh-tk">
+                <h2>Tổng kết</h2>
+                <div class="gh-hang">
+                    <span>Số mặt hàng</span>
+                    <span><c:out value="${fn:length(lines)}"/></span>
+                </div>
+                <div class="gh-hang is-tong">
+                    <span>Tổng cộng</span>
+                    <span><fmt:formatNumber value="${total}" type="number" groupingUsed="true"/> đ</span>
+                </div>
+
+                <a class="gh-chinh" href="${pageContext.request.contextPath}/checkout">Tiến hành đặt hàng</a>
+
+                <c:if test="${coXe}">
+                    <p class="gh-giu">Xe trong giỏ được tạm giữ cho bạn <c:out value="${holdMinutes}"/> phút.</p>
                 </c:if>
-            </c:forEach>
-            <c:if test="${hasMotorbike}">
-                <p>Xe trong giỏ được tạm giữ cho bạn <c:out value="${holdMinutes}"/> phút.</p>
-            </c:if>
-            <p><a href="${pageContext.request.contextPath}/checkout">Tiến hành thanh toán</a></p>
-        </c:otherwise>
-    </c:choose>
+                <p class="gh-giu">Phí công lắp đặt (nếu chọn) được cộng ở bước đặt hàng.</p>
+            </aside>
+        </div>
+    </c:otherwise>
+</c:choose>
 </body>
 </html>

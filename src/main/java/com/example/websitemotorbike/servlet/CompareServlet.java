@@ -59,12 +59,16 @@ public class CompareServlet extends HttpServlet {
             }
         }
 
+        // Danh sách xe để chọn, kèm ảnh bìa cho người dùng dễ nhận ra xe (dùng lại coverPhotos của trang sản phẩm)
+        List<Product> bikes = ProductDB.search(null, "Motorbike", ProductStatus.AVAILABLE, null, null);
+
         request.setAttribute("error", error);
         request.setAttribute("items", items);
         request.setAttribute("selectedIds", ids);
         request.setAttribute("maxCompare", MAX_COMPARE);
         request.setAttribute("minCompare", MIN_COMPARE);
-        request.setAttribute("bikes", ProductDB.search(null, "Motorbike", ProductStatus.AVAILABLE, null, null));
+        request.setAttribute("bikes", bikes);
+        request.setAttribute("anhBia", ProductDB.coverPhotos(bikes));
         request.getRequestDispatcher("/WEB-INF/views/compare.jsp").forward(request, response);
     }
 

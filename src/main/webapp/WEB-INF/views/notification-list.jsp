@@ -7,59 +7,77 @@
     <title>Thông báo</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/account.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/ux.css">
 </head>
-<body>
+<body class="ux">
 <jsp:include page="/WEB-INF/views/common/header.jsp" />
-<h1>Thông báo</h1>
+
+<div class="don-dau">
+    <h1>Thông báo</h1>
+</div>
 
 <c:if test="${not empty flashMessage}">
-    <p class="msg-ok"><c:out value="${flashMessage}"/></p>
+    <p class="don-bao don-bao-ok"><c:out value="${flashMessage}"/></p>
 </c:if>
 <c:if test="${not empty flashError}">
-    <p class="msg-error"><c:out value="${flashError}"/></p>
+    <p class="don-bao don-bao-loi"><c:out value="${flashError}"/></p>
 </c:if>
 
 <c:choose>
     <c:when test="${empty notifications}">
-        <p>Không có thông báo mới.</p>
+        <div class="don-trong">
+            <p>Không có thông báo mới.</p>
+            <a class="nut" href="${pageContext.request.contextPath}/orders">Xem đơn hàng của tôi</a>
+        </div>
     </c:when>
     <c:otherwise>
-        <p>
-        Bạn có <strong><c:out value="${unreadCount}"/></strong> thông báo chưa đọc.
-        <c:if test="${unreadCount > 0}">
-            <form method="post" action="${pageContext.request.contextPath}/notifications/read" style="display:inline">
-                <button type="submit">Đánh dấu tất cả đã đọc</button>
-            </form>
-        </c:if>
-        </p>
-        <table>
-            <tr>
-                <th>Thời gian</th>
-                <th>Loại</th>
-                <th>Nội dung</th>
-                <th>Trạng thái</th>
-            </tr>
+
+        <div class="tb-dau">
+            <span class="tb-dem">
+                Bạn có <strong><c:out value="${unreadCount}"/></strong> thông báo chưa đọc.
+            </span>
+            <c:if test="${unreadCount > 0}">
+                <form method="post" action="${pageContext.request.contextPath}/notifications/read">
+                    <button type="submit">Đánh dấu tất cả đã đọc</button>
+                </form>
+            </c:if>
+        </div>
+
+        <div class="tb-ds">
             <c:forEach var="n" items="${notifications}">
-                <tr>
-                    <td><c:out value="${n.createdAtDisplay}"/></td>
-                    <td><c:out value="${n.type.label}"/></td>
-                    <td><c:out value="${n.content}"/></td>
-                    <td>
-                        <c:choose>
-                            <c:when test="${n.isRead}">Đã đọc</c:when>
-                            <c:otherwise>
-                                <strong>Chưa đọc</strong>
-                                <form method="post" action="${pageContext.request.contextPath}/notifications/read" style="display:inline">
-                                    <input type="hidden" name="id" value="<c:out value='${n.notificationId}'/>">
-                                    <button type="submit">Đánh dấu đã đọc</button>
-                                </form>
-                            </c:otherwise>
-                        </c:choose>
-                    </td>
-                </tr>
+                <div class="tb-muc">
+
+                    <div class="tb-than">
+                        <div class="tb-meta">
+                            <c:choose>
+                                <c:when test="${n.isRead}">
+                                    <span class="tt">Đã đọc</span>
+                                </c:when>
+                                <c:otherwise>
+                                    <span class="tt tt-FAILED">Chưa đọc</span>
+                                </c:otherwise>
+                            </c:choose>
+                            <span class="tb-loai"><c:out value="${n.type.label}"/></span>
+                            <span class="tb-gio"><c:out value="${n.createdAtDisplay}"/></span>
+                        </div>
+                        <div class="tb-noi"><c:out value="${n.content}"/></div>
+                    </div>
+
+                    <div class="tb-tt">
+                        <c:if test="${not n.isRead}">
+                            <form method="post" action="${pageContext.request.contextPath}/notifications/read">
+                                <input type="hidden" name="id" value="<c:out value='${n.notificationId}'/>">
+                                <button type="submit">Đánh dấu đã đọc</button>
+                            </form>
+                        </c:if>
+                    </div>
+
+                </div>
             </c:forEach>
-        </table>
+        </div>
+
     </c:otherwise>
 </c:choose>
+
 </body>
 </html>
