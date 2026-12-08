@@ -14,14 +14,12 @@ import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.IOException;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @WebServlet("/register")
 public class RegisterServlet extends HttpServlet {
 
     private static final String FORM_VIEW = "/WEB-INF/views/register-form.jsp";
     private static final String SUCCESS_VIEW = "/WEB-INF/views/register-success.jsp";
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -43,22 +41,17 @@ public class RegisterServlet extends HttpServlet {
         String phone = request.getParameter("phone");
 
         try {
-            Validator.requireText(email, "Email");
-            Validator.requireText(password, "Mật khẩu");
-            Validator.requireText(phone, "Số điện thoại");
+            String normalizedEmail = Validator.requireEmail(email, "Email");
+            Validator.requirePassword(password, "Mật khẩu");
+            String normalizedPhone = Validator.requirePhone(phone, "Số điện thoại");
 
-            // Chuẩn hóa email để "A@x.com" và "a@x.com" không thành hai tài khoản
-            String normalizedEmail = email.trim().toLowerCase();
-            if (!EMAIL_PATTERN.matcher(normalizedEmail).matches()) {
-                throw new IllegalArgumentException("Email không hợp lệ");
-            }
             if (UserDB.emailExists(normalizedEmail)) {
                 throw new IllegalArgumentException("Email này đã được đăng ký");
             }
 
             String passwordHash = BCrypt.hashpw(password, BCrypt.gensalt());
             User user = new User(UUID.randomUUID().toString(), normalizedEmail,
-                    passwordHash, phone.trim(), UserRole.CUSTOMER);
+                    passwordHash, normalizedPhone, UserRole.CUSTOMER);
 
             if (!UserDB.insert(user)) {
                 throw new IllegalArgumentException("Không thể tạo tài khoản, vui lòng thử lại");

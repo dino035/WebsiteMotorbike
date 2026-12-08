@@ -17,8 +17,6 @@ import java.io.IOException;
 public class ResetPasswordServlet extends HttpServlet {
 
     private static final String VIEW = "/WEB-INF/views/reset-password.jsp";
-    private static final int MIN_LENGTH = 6;
-    private static final int MAX_LENGTH = 72;   // giới hạn của BCrypt
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -48,13 +46,7 @@ public class ResetPasswordServlet extends HttpServlet {
         }
 
         try {
-            Validator.requireText(password, "Mật khẩu mới");
-            if (password.length() < MIN_LENGTH) {
-                throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất " + MIN_LENGTH + " ký tự");
-            }
-            if (password.length() > MAX_LENGTH) {
-                throw new IllegalArgumentException("Mật khẩu mới quá dài (tối đa " + MAX_LENGTH + " ký tự)");
-            }
+            Validator.requirePassword(password, "Mật khẩu mới");
             if (!password.equals(confirm)) {
                 throw new IllegalArgumentException("Mật khẩu xác nhận không khớp");
             }
