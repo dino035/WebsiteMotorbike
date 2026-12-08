@@ -8,7 +8,9 @@ import './AdminCompatibilityPage.css'
 
 /**
  * Admin khai báo phụ tùng lắp vừa dòng xe nào, theo khoảng năm. Danh sách phụ tùng và hãng tải một lần; chọn hãng thì
- * tải các dòng xe, chọn dòng xe thì tải các năm, chọn phụ tùng thì tải các luật đã có của nó.
+ * tải các dòng xe, chọn dòng xe thì tải các năm, chọn phụ tùng thì tải các luật đã có của nó. Chưa chọn hãng hoặc dòng
+ * xe thì danh sách dòng xe, năm hiển thị là rỗng (tính lúc vẽ, không đặt lại state trong effect); đổi phụ tùng thì xóa
+ * thông báo cũ ngay ở lúc chọn.
  */
 export default function AdminCompatibilityPage() {
     const { logout } = useAuth()
@@ -45,7 +47,7 @@ export default function AdminCompatibilityPage() {
     }, []);
 
     useEffect(() => {
-        if (!brand) { setModels([]); return undefined; }
+        if (!brand) return undefined;
         let ignore = false;
         client
             .get('/vehicle-models/models', { params: { brand } })
@@ -55,7 +57,7 @@ export default function AdminCompatibilityPage() {
     }, [brand]);
 
     useEffect(() => {
-        if (!brand || !model) { setYears([]); return undefined; }
+        if (!brand || !model) return undefined;
         let ignore = false;
         client
             .get('/vehicle-models/years', { params: { brand, model } })
@@ -65,8 +67,7 @@ export default function AdminCompatibilityPage() {
     }, [brand, model]);
 
     useEffect(() => {
-        setMessage('');
-        if (!sparePartId) { setRules([]); return undefined; }
+        if (!sparePartId) return undefined;
         let ignore = false;
         client
             .get('/admin/compatibility-rules', { params: { sparePartId } })
@@ -74,6 +75,12 @@ export default function AdminCompatibilityPage() {
             .catch(() => { if (!ignore) setError('Không tải được danh sách luật.'); });
         return () => { ignore = true; };
     }, [sparePartId]);
+
+    /** Đổi phụ tùng: xóa thông báo của lần thao tác trước. */
+    function handleSparePartChange(e) {
+        setSparePartId(e.target.value);
+        setMessage('');
+    }
 
     /** Đổi hãng: xóa dòng xe và khoảng năm đã chọn. */
     function handleBrandChange(e) {
@@ -129,6 +136,8 @@ export default function AdminCompatibilityPage() {
             .catch((err) => setError(apiError(err, 'Không xóa được luật.')))
     }
 
+    const shownModels = brand ? models : [];
+    const shownYears = brand && model ? years : [];
     const canSubmit = sparePartId && brand && model && yearFrom && yearTo && !saving;
 
     return (
@@ -145,7 +154,7 @@ export default function AdminCompatibilityPage() {
             <form className="compat-form" onSubmit={handleSubmit}>
                 <label>
                     Phụ tùng
-                    <select value={sparePartId} onChange={(e) => setSparePartId(e.target.value)}>
+                    <select value={sparePartId} onChange={handleSparePartChange}>
                         <option value="">-- Chọn phụ tùng --</option>
                         {parts.map((p) => (
                             <option key={p.productId} value={p.productId}>{p.name}</option>
@@ -167,7 +176,7 @@ export default function AdminCompatibilityPage() {
                     Dòng xe
                     <select value={model} onChange={handleModelChange} disabled={!brand}>
                         <option value="">-- Chọn dòng xe --</option>
-                        {models.map((m) => (
+                        {shownModels.map((m) => (
                             <option key={m} value={m}>{m}</option>
                         ))}
                     </select>
@@ -177,7 +186,7 @@ export default function AdminCompatibilityPage() {
                     Từ năm
                     <select value={yearFrom} onChange={(e) => setYearFrom(e.target.value)} disabled={!model}>
                         <option value="">--</option>
-                        {years.map((y) => (
+                        {shownYears.map((y) => (
                             <option key={y.modelId} value={y.year}>{y.year}</option>
                         ))}
                     </select>
@@ -187,7 +196,7 @@ export default function AdminCompatibilityPage() {
                     Đến năm
                     <select value={yearTo} onChange={(e) => setYearTo(e.target.value)} disabled={!model}>
                         <option value="">--</option>
-                        {years.map((y) => (
+                        {shownYears.map((y) => (
                             <option key={y.modelId} value={y.year}>{y.year}</option>
                         ))}
                     </select>
