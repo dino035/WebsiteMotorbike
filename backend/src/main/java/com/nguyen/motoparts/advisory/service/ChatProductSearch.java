@@ -6,6 +6,7 @@ import com.nguyen.motoparts.catalog.entity.Motorbike;
 import com.nguyen.motoparts.catalog.entity.Product;
 import com.nguyen.motoparts.catalog.entity.SparePart;
 import com.nguyen.motoparts.common.enums.ProductStatus;
+import com.nguyen.motoparts.common.enums.VehicleBodyStyle;
 import com.nguyen.motoparts.vehicle.entity.VehicleModel;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -68,7 +69,8 @@ public class ChatProductSearch {
                 }
             }
             case MOTORBIKE -> products = motorbikes(c);
-            default -> products = hasVehicle ? motorbikes(c) : anyProduct(c);
+            // Nói kiểu dáng (tay ga, xe số, côn tay) tức là đang hỏi xe máy, dù chưa nêu hãng hay dòng nào
+            default -> products = (hasVehicle || c.bodyStyle() != null) ? motorbikes(c) : anyProduct(c);
         }
         if (products.isEmpty()) {
             return Found.none(false);
@@ -89,6 +91,9 @@ public class ChatProductSearch {
         CriteriaQuery<Motorbike> q = cb.createQuery(Motorbike.class);
         Root<Motorbike> r = q.from(Motorbike.class);
         List<Predicate> ps = basePredicates(cb, r, c);
+        if (c.bodyStyle() != null) {
+            ps.add(bodyStyle(cb, r, c.bodyStyle()));
+        }
         if (c.brand() != null) {
             ps.add(cb.like(cb.lower(r.get("brand")), like(c.brand()), '\\'));
         }
@@ -108,6 +113,27 @@ public class ChatProductSearch {
         }
         q.select(r).where(ps.toArray(new Predicate[0])).orderBy(cb.asc(r.get("price")), cb.asc(r.get("productId")));
         return em.createQuery(q).setMaxResults(MAX_RESULTS).getResultList();
+    }
+
+    /**
+     * Lọc xe theo kiểu dáng. Kiểu dáng nằm ở VehicleModel chứ không ở Motorbike, mà hai lớp KHÔNG được nối với nhau
+     * (quyết định của giảng viên), nên ở đây tra bảng dòng xe lấy ra các cặp hãng + dòng mang kiểu dáng đó rồi so
+     * chuỗi với xe. So theo tiền tố vì tên dòng của xe có thể dài hơn tên trong bảng tham chiếu
+     * ("Raider R150" với "Raider", "Attila Elizabeth" với "Attila").
+     */
+    private Predicate bodyStyle(CriteriaBuilder cb, Root<Motorbike> r, VehicleBodyStyle style) {
+        List<Object[]> pairs = em.createQuery(
+                        "select distinct v.brand, v.model from VehicleModel v where v.bodyStyle = :style", Object[].class)
+                .setParameter("style", style)
+                .getResultList();
+        List<Predicate> ors = new ArrayList<>();
+        for (Object[] pair : pairs) {
+            ors.add(cb.and(
+                    cb.equal(cb.lower(r.get("brand")), ((String) pair[0]).toLowerCase(Locale.ROOT)),
+                    cb.like(cb.lower(r.get("model")), likePrefix((String) pair[1]), '\\')));
+        }
+        // Không dòng xe nào mang kiểu dáng này thì không xe nào khớp: or rỗng luôn sai, đúng ý muốn
+        return cb.or(ors.toArray(new Predicate[0]));
     }
 
     // ---------------------------------------------------------------- phụ tùng
@@ -207,8 +233,16 @@ public class ChatProductSearch {
 
     /** Mẫu LIKE chứa chuỗi, thoát ký tự đặc biệt (% _ \) để chuỗi từ LLM không thành mẫu tìm kiếm. */
     private static String like(String s) {
-        String escaped = s.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return "%" + escaped + "%";
+        return "%" + escape(s) + "%";
+    }
+
+    /** Mẫu LIKE bắt đầu bằng chuỗi: "raider" khớp "Raider R150" nhưng không khớp "Super Raider". */
+    private static String likePrefix(String s) {
+        return escape(s) + "%";
+    }
+
+    private static String escape(String s) {
+        return s.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static ProductFact toFact(Product p) {

@@ -1,6 +1,7 @@
 package com.nguyen.motoparts.advisory.llm;
 
 import com.nguyen.motoparts.common.enums.PartOriginType;
+import com.nguyen.motoparts.common.enums.VehicleBodyStyle;
 
 /**
  * Tiêu chí tìm sản phẩm mà LLM đọc ra từ câu hỏi của khách. Mọi trường (trừ intent, kind) có thể null = không lọc.
@@ -18,7 +19,19 @@ public record SearchCriteria(
         String partType,
         PartOriginType partOrigin,
         Integer minRegistrationYear,
-        Integer maxRegistrationYear) {
+        Integer maxRegistrationYear,
+        VehicleBodyStyle bodyStyle) {
+
+    /**
+     * Dạng cũ không có bodyStyle, giữ lại để các chỗ gọi sẵn (nhất là test) không phải sửa.
+     * Không có kiểu dáng thì coi như khách không nêu, tức không lọc theo kiểu dáng.
+     */
+    public SearchCriteria(Intent intent, Kind kind, String keyword, String brand, String model,
+                          Integer vehicleYear, Long minPrice, Long maxPrice, String partType,
+                          PartOriginType partOrigin, Integer minRegistrationYear, Integer maxRegistrationYear) {
+        this(intent, kind, keyword, brand, model, vehicleYear, minPrice, maxPrice, partType,
+                partOrigin, minRegistrationYear, maxRegistrationYear, null);
+    }
 
     /** SEARCH: muốn tìm sản phẩm; GREETING: chào hỏi; OTHER: ngoài phạm vi (không liên quan xe, phụ tùng). */
     public enum Intent { SEARCH, GREETING, OTHER }
@@ -30,7 +43,7 @@ public record SearchCriteria(
     private static final long MAX_PRICE = 1_000_000_000_000L;
 
     public static SearchCriteria other() {
-        return new SearchCriteria(Intent.OTHER, Kind.ANY, null, null, null, null, null, null, null, null, null, null);
+        return new SearchCriteria(Intent.OTHER, Kind.ANY, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /** Làm sạch: chuỗi cắt gọn, năm và giá nằm trong khoảng hợp lý, khoảng đảo ngược thì đổi chỗ. */
@@ -53,7 +66,7 @@ public record SearchCriteria(
                 intent == null ? Intent.OTHER : intent,
                 kind == null ? Kind.ANY : kind,
                 text(keyword), text(brand), text(model), year(vehicleYear), min, max,
-                text(partType), partOrigin, yFrom, yTo);
+                text(partType), partOrigin, yFrom, yTo, bodyStyle);
     }
 
     private static String text(String s) {

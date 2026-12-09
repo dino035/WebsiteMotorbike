@@ -103,7 +103,8 @@ public class AIRecommendationEngineService {
             return c;
         }
         return new SearchCriteria(c.intent(), c.kind(), c.keyword(), vehicle.brand(), vehicle.model(), vehicle.registrationYear(),
-                c.minPrice(), c.maxPrice(), c.partType(), c.partOrigin(), c.minRegistrationYear(), c.maxRegistrationYear()).sanitized();
+                c.minPrice(), c.maxPrice(), c.partType(), c.partOrigin(), c.minRegistrationYear(), c.maxRegistrationYear(),
+                c.bodyStyle()).sanitized();
     }
 
     /** Lời đáp dựng sẵn khi LLM không viết được: vẫn có sản phẩm thật nên câu hỏi vẫn được coi là đã trả lời. */

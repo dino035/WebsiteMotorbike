@@ -57,3 +57,40 @@ ALTER TABLE productreview ADD CONSTRAINT uq_productreview_account_product UNIQUE
 -- 2026-10-10: feature/vehicle-profile thêm bảng mới vehicleprofile (JPA tự tạo khi chạy lần đầu, không có ALTER nào trên bảng cũ) - 3.15 hồ sơ xe của khách (biệt danh, hãng, dòng xe).
 
 -- 2026-10-11: bật lại RLS cho bảng vehicleprofile (JPA tạo mới), chạy lại khối DO block ở trên.
+
+-- 2026-12-09: feature/body-style thêm cột body_style cho vehicle_model để trợ lý AI lọc xe theo kiểu dáng (tay ga / xe số / côn tay). Bảng lưu mỗi năm một dòng nên phần INSERT sinh 11 dòng cho Suzuki Impulse 2015-2025. Dòng xe nào để NULL thì trợ lý không gợi ý được theo kiểu dáng cho dòng đó. Chạy lại cả khối này nhiều lần vẫn an toàn.
+ALTER TABLE vehicle_model ADD COLUMN IF NOT EXISTS body_style VARCHAR(20);
+
+INSERT INTO vehicle_model (model_id, brand, model, year_from, year_to)
+SELECT gen_random_uuid()::text, 'Suzuki', 'Impulse', y, y
+FROM generate_series(2015, 2025) AS y
+WHERE NOT EXISTS (
+    SELECT 1 FROM vehicle_model
+    WHERE brand = 'Suzuki' AND model = 'Impulse' AND year_from = y
+);
+
+UPDATE vehicle_model SET body_style = 'MANUAL' WHERE brand = 'Honda' AND model = 'Winner X';
+UPDATE vehicle_model SET body_style = 'MANUAL' WHERE brand = 'Suzuki' AND model = 'Raider';
+UPDATE vehicle_model SET body_style = 'MANUAL' WHERE brand = 'Suzuki' AND model = 'Satria';
+UPDATE vehicle_model SET body_style = 'MANUAL' WHERE brand = 'Yamaha' AND model = 'Exciter';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'Air Blade';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'Lead';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'SH Mode';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'SH';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'Vario';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Honda' AND model = 'Vision';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Piaggio' AND model = 'Liberty';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Piaggio' AND model = 'Vespa Sprint';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Suzuki' AND model = 'Impulse';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'SYM' AND model = 'Attila';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'SYM' AND model = 'Elegant';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Yamaha' AND model = 'Grande';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Yamaha' AND model = 'Janus';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Yamaha' AND model = 'Latte';
+UPDATE vehicle_model SET body_style = 'SCOOTER' WHERE brand = 'Yamaha' AND model = 'NVX';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Honda' AND model = 'Blade';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Honda' AND model = 'Future';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Honda' AND model = 'Wave Alpha';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Honda' AND model = 'Wave RSX';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Yamaha' AND model = 'Jupiter';
+UPDATE vehicle_model SET body_style = 'UNDERBONE' WHERE brand = 'Yamaha' AND model = 'Sirius';

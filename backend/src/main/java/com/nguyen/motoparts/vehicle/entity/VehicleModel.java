@@ -1,5 +1,6 @@
 package com.nguyen.motoparts.vehicle.entity;
 
+import com.nguyen.motoparts.common.enums.VehicleBodyStyle;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -32,6 +33,14 @@ public class VehicleModel {
 
     @Column(name = "year_to", nullable = false)
     private int yearTo;
+
+    /**
+     * Tay ga, xe số hay côn tay. Để null với dòng chưa phân loại; trợ lý chỉ bỏ qua dòng đó chứ không lỗi.
+     * Đây là thuộc tính của dòng xe nên đặt ở đây, không nhân bản xuống từng chiếc Motorbike.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "body_style", length = 20)
+    private VehicleBodyStyle bodyStyle;
 
     /** Năm đăng ký của một chiếc xe có nằm trong khoảng sản xuất của dòng xe này không. */
     public boolean covers(int registrationYear) {
