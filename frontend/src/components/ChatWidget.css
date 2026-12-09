@@ -86,9 +86,6 @@
     font-size: var(--fs-sm);
 }
 
-/* Thẻ sản phẩm trong khung hẹp: một cột cho dễ đọc */
-.chat-widget__log .chat-products { grid-template-columns: 1fr; }
-
 /* --- Ô soạn --- */
 .chat-widget__form {
     display: flex;
@@ -111,3 +108,24 @@
     color: var(--c-brand);
     text-decoration: none;
 }
+
+/* --- Tay nắm đổi kích thước --- */
+/* Góc trái vì khung canh cứng theo lề phải; đổi giữa góc trên và góc dưới theo phía khung đang nằm. */
+.chat-widget__grip {
+    position: absolute;
+    left: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    opacity: .5;
+    touch-action: none;        /* để kéo bằng ngón tay không bị cuộn trang */
+    user-select: none;
+}
+.chat-widget__grip:hover { opacity: 1; }
+.chat-widget__grip svg { pointer-events: none; }   /* giữ sự kiện ở ô bao, không nhảy sang hình vẽ */
+
+.chat-widget__grip--top { top: 0; color: #fff; cursor: nwse-resize; }
+.chat-widget__grip--bottom { bottom: 0; color: var(--c-text-2); cursor: nesw-resize; }

@@ -17,6 +17,12 @@ const RIGHT = 24          // khoảng cách cố định tới lề phải
 const DRAG_SLOP = 4       // di chuyển dưới ngần này pixel vẫn tính là một cú bấm
 const Y_KEY = 'motoparts.chatY'
 
+const DEF_W = 380         // bề ngang mặc định của khung
+const DEF_H = 540         // chiều cao mặc định của khung
+const MIN_W = 300         // hẹp hơn nữa thì thẻ sản phẩm vỡ chữ
+const MIN_H = 320         // thấp hơn nữa thì vùng tin nhắn chỉ còn vài dòng
+const SIZE_KEY = 'motoparts.chatSize'
+
 /** Đọc độ cao đã lưu. Trình duyệt chặn localStorage thì coi như chưa có. */
 function readY() {
     try {
@@ -38,6 +44,28 @@ function saveY(y) {
     }
 }
 
+/** Đọc kích thước khung đã lưu. Dữ liệu hỏng hoặc trình duyệt chặn thì coi như chưa có. */
+function readSize() {
+    try {
+        const raw = localStorage.getItem(SIZE_KEY)
+        if (raw === null) return null
+        const size = JSON.parse(raw)
+        if (Number.isFinite(size?.w) && Number.isFinite(size?.h)) return { w: size.w, h: size.h }
+    } catch {
+        // bỏ qua: chuỗi hỏng hoặc localStorage bị chặn
+    }
+    return null
+}
+
+/** Lưu kích thước khung. Trình duyệt chặn localStorage thì bỏ qua. */
+function saveSize(size) {
+    try {
+        localStorage.setItem(SIZE_KEY, JSON.stringify(size))
+    } catch {
+        // bỏ qua
+    }
+}
+
 /**
  * Kích thước vùng nội dung. Dùng clientWidth/clientHeight của <html> chứ không window.innerWidth:
  * innerWidth tính cả thanh cuộn, lấy nó thì nút và khung bị đẩy nằm đè lên thanh cuộn.
@@ -53,6 +81,24 @@ function clampY(y) {
     return Math.min(Math.max(y, EDGE), max)
 }
 
+/**
+ * Ép một chiều của khung vào khoảng [min, trần]. Màn hình quá nhỏ (trần còn thấp hơn min) thì trần thắng,
+ * vì thà khung bé hơn mức dễ đọc còn hơn tràn ra ngoài màn hình.
+ */
+function clampSide(value, min, max) {
+    return Math.min(Math.max(value, Math.min(min, max)), max)
+}
+
+/** Bề ngang hợp lệ: không quá hẹp, không vượt quá bề ngang màn hình trừ hai mép. */
+function clampW(w) {
+    return clampSide(w, MIN_W, viewportSize().w - EDGE * 2)
+}
+
+/** Chiều cao hợp lệ: không quá thấp, và còn chừa chỗ cho thanh điều hướng phía trên. */
+function clampH(h) {
+    return clampSide(h, MIN_H, viewportSize().h - 140)
+}
+
 /** Độ cao mặc định của nút chat: gần đáy màn hình. */
 function defaultY() {
     return viewportSize().h - FAB - 24
@@ -62,8 +108,9 @@ function defaultY() {
  * Khung chat nổi bám lề phải, kéo lên xuống được, hiện trên mọi trang cho khách đã đăng nhập. Nó nối tiếp cuộc trò
  * chuyện gần nhất; muốn xem lại toàn bộ lịch sử thì vào trang /chat. Chỉ gọi API khi khách mở khung lần đầu, không tải
  * sẵn ở mọi trang. Thu nhỏ cửa sổ thì nút được kéo vào lại trong màn hình, có tin mới thì cuộn xuống, nhấn Esc thì
- * đóng. Nút nằm ở lề phải; khung canh cùng mép phải với nút, nằm trên nếu còn chỗ, không thì nằm dưới. Admin không thấy
- * khung này: tư vấn mua hàng là việc của khách.
+ * đóng. Nút nằm ở lề phải; khung canh cùng mép phải với nút, nằm trên nếu còn chỗ, không thì nằm dưới. Khách tự đổi
+ * được kích thước khung bằng tay nắm ở góc trái (bấm đúp để về mặc định), cỡ đã chọn được nhớ lại cho lần sau. Admin
+ * không thấy khung này: tư vấn mua hàng là việc của khách.
  */
 export default function ChatWidget() {
     const { token, user, logout } = useAuth()
@@ -71,6 +118,7 @@ export default function ChatWidget() {
 
     const [open, setOpen] = useState(false)
     const [y, setY] = useState(() => clampY(readY() ?? defaultY()))
+    const [size, setSize] = useState(() => readSize() ?? { w: DEF_W, h: DEF_H })
     const [viewport, setViewport] = useState(viewportSize)
 
     const [loaded, setLoaded] = useState(false)       // đã nạp cuộc gần nhất chưa
@@ -85,6 +133,8 @@ export default function ChatWidget() {
     const logRef = useRef(null)
     const yRef = useRef(y)            // độ cao mới nhất, dùng lúc thả chuột để lưu
     const dragRef = useRef(null)
+    const sizeRef = useRef(size)      // kích thước mới nhất, dùng lúc thả chuột để lưu
+    const resizeRef = useRef(null)
 
     /** Đặt độ cao mới cho nút chat, không cho ra khỏi màn hình. */
     const moveY = useCallback((next) => {
@@ -181,11 +231,57 @@ export default function ChatWidget() {
     }
 
     const fabX = Math.max(EDGE, viewport.w - FAB - RIGHT)
-    const panelW = Math.min(380, viewport.w - EDGE * 2)
-    const panelH = Math.min(540, viewport.h - 140)
+    const panelW = clampW(size.w)
+    const panelH = clampH(size.h)
     const left = Math.max(EDGE, fabX + FAB - panelW)
     const above = y - GAP - panelH >= EDGE
     const top = above ? y - GAP - panelH : Math.min(y + FAB + GAP, viewport.h - panelH - EDGE)
+
+    /**
+     * Chỗ trống còn lại ở phía khung đang nằm. Kéo cao quá chỗ này thì khung sẽ lật sang phía kia giữa lúc đang
+     * kéo, nên lấy nó làm trần cho chiều cao.
+     */
+    function roomFor(isAbove) {
+        const vh = viewportSize().h
+        return isAbove ? yRef.current - GAP - EDGE : vh - EDGE - (yRef.current + FAB + GAP)
+    }
+
+    /** Bắt đầu kéo đổi kích thước. Chặn sự kiện để tay nắm ở góc trên không kéo luôn cả khung đi. */
+    function startResize(event) {
+        if (event.button !== 0) return
+        event.stopPropagation()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        resizeRef.current = { x: event.clientX, y: event.clientY, w: panelW, h: panelH, above }
+    }
+
+    /** Kéo sang trái là rộng ra; kéo ra xa nút tròn là cao lên, bất kể khung đang nằm trên hay dưới nút. */
+    function onResizeMove(event) {
+        const r = resizeRef.current
+        if (!r) return
+        const dh = r.above ? r.y - event.clientY : event.clientY - r.y
+        const ceiling = Math.max(roomFor(r.above), MIN_H)
+        const next = {
+            w: clampW(r.w + (r.x - event.clientX)),
+            h: Math.min(clampH(r.h + dh), ceiling),
+        }
+        sizeRef.current = next
+        setSize(next)
+    }
+
+    /** Thả chuột: nhớ kích thước cho lần mở sau. */
+    function endResize() {
+        if (!resizeRef.current) return
+        resizeRef.current = null
+        saveSize(sizeRef.current)
+    }
+
+    /** Bấm đúp vào tay nắm: về lại cỡ mặc định. */
+    function resetSize() {
+        const next = { w: DEF_W, h: DEF_H }
+        sizeRef.current = next
+        setSize(next)
+        saveSize(next)
+    }
 
     /**
      * Gửi câu hỏi: hiện tạm câu của khách, tạo cuộc trò chuyện nếu chưa có. Gửi lỗi thì bỏ dòng tạm và trả lại chữ để
@@ -276,7 +372,7 @@ export default function ChatWidget() {
                     >
                         <div className="chat-widget__title">
                             <strong>Trợ lý MotoParts</strong>
-                            <span>{vehicle ? `Đang tư vấn cho ${vehicle.label}` : 'Kéo lên xuống để di chuyển'}</span>
+                            <span>{vehicle ? `Đang tư vấn cho ${vehicle.label}` : 'Kéo để di chuyển, kéo góc để đổi cỡ'}</span>
                         </div>
                         <button type="button" className="chat-widget__new" disabled={sending}
                                 title="Bắt đầu một cuộc trò chuyện mới"
@@ -284,6 +380,21 @@ export default function ChatWidget() {
                             + Trò chuyện mới
                         </button>
                     </header>
+
+                    <span
+                        className={above ? 'chat-widget__grip chat-widget__grip--top' : 'chat-widget__grip chat-widget__grip--bottom'}
+                        role="button"
+                        tabIndex={-1}
+                        aria-label="Kéo để đổi kích thước khung, bấm đúp để về cỡ mặc định"
+                        title="Kéo để phóng to thu nhỏ, bấm đúp để về cỡ mặc định"
+                        onPointerDown={startResize}
+                        onPointerMove={onResizeMove}
+                        onPointerUp={endResize}
+                        onPointerCancel={endResize}
+                        onDoubleClick={resetSize}
+                    >
+                        <GripIcon above={above} />
+                    </span>
 
                     <div className="chat-widget__log" ref={logRef}>
                         {!loaded && <p className="chat-widget__note">Đang tải...</p>}
@@ -336,6 +447,18 @@ function CloseIcon() {
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+    )
+}
+
+/** Hai vạch chéo của tay nắm, vẽ vuông góc với hướng kéo nên đổi chiều theo góc đang dùng. */
+function GripIcon({ above }) {
+    return (
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor"
+             strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            {above
+                ? <path d="M1 13 13 1M1 7.5 7.5 1" />
+                : <path d="M1 1 13 13M1 6.5 7.5 13" />}
         </svg>
     )
 }
