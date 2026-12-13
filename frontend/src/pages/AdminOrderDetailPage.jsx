@@ -165,23 +165,18 @@ export default function AdminOrderDetailPage() {
                                         <span className={`pay-badge pay-badge--${o.payment.status.toLowerCase()}`}>{o.payment.statusLabel}</span>
                                         {o.payment.paidAt && <> lúc {formatDateTime(o.payment.paidAt)}</>}
                                     </p>
-                                    {detail.onlinePayments.length > 0 && (
-                                        <table className="order-detail__attempts">
-                                            <thead>
-                                                <tr><th>Mã giao dịch</th><th>Kết quả</th><th>Mã VNPay</th><th>Ngân hàng</th></tr>
-                                            </thead>
-                                            <tbody>
-                                                {detail.onlinePayments.map((a) => (
-                                                    <tr key={a.txnRef}>
-                                                        <td>{a.txnRef}</td>
-                                                        <td>{a.statusLabel}{a.responseCode && ` (${a.responseCode})`}</td>
-                                                        <td>{a.transactionNo ?? '—'}</td>
-                                                        <td>{a.bankCode ?? '—'}</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    )}
+                                    {detail.onlinePayments.map((a) => (
+                                        <dl key={a.txnRef} className="order-detail__attempt">
+                                            <dt>Kết quả</dt>
+                                            <dd>{a.statusLabel}{a.responseCode && ` (${a.responseCode})`}</dd>
+                                            <dt>Mã VNPay</dt>
+                                            <dd>{a.transactionNo ?? '—'}</dd>
+                                            <dt>Ngân hàng</dt>
+                                            <dd>{a.bankCode ?? '—'}</dd>
+                                            <dt>Mã giao dịch</dt>
+                                            <dd className="order-detail__code">{a.txnRef}</dd>
+                                        </dl>
+                                    ))}
                                 </div>
                             )}
                         </div>
