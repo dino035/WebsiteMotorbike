@@ -39,7 +39,7 @@ Web có hai kiểu người dùng: **khách hàng** (người mua) và **quản 
 | Thanh toán | Trả tiền mặt khi nhận hàng (COD), hoặc trả online bằng VNPay (môi trường thử, không mất tiền thật) |
 | Sổ địa chỉ và hồ sơ xe | Lưu địa chỉ nhận hàng và thông tin chiếc xe của mình |
 | Yêu cầu bảo hành, lắp đặt | Gửi yêu cầu và xem đã được xử lý chưa |
-| Đánh giá sản phẩm | Chỉ người đã mua mới được đánh giá, mỗi người một lần cho mỗi sản phẩm |
+| Đánh giá sản phẩm | Chỉ người đã mua mới được đánh giá, mỗi lần mua được đánh giá một lần |
 | Thông báo | Xem thông báo về đơn hàng, bảo hành |
 
 ### Quản trị viên

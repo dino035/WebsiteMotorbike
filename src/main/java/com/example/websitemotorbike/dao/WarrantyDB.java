@@ -95,7 +95,15 @@ public class WarrantyDB {
             if (!WarrantyPolicy.isWithin(item.getOrder().getCreatedAt(), product, LocalDateTime.now())) {
                 throw new IllegalArgumentException("Sản phẩm này đã hết thời hạn bảo hành");
             }
-            if (countPending(em, item) > 0) {
+            // Khóa thêm dòng sản phẩm: hai đơn cùng mã không tạo song song hai yêu cầu chờ
+            em.createNativeQuery("SELECT productid FROM product WHERE productid = ?1 FOR UPDATE")
+                    .setParameter(1, item.getProductId())
+                    .getResultList();
+            if (countByStatus(em, item, WarrantyStatus.APPROVED) > 0) {
+                throw new IllegalArgumentException(
+                        "Sản phẩm này đã được bảo hành thay mới, không thể gửi thêm yêu cầu");
+            }
+            if (countPending(em, accountId, item.getProductId()) > 0) {
                 throw new IllegalArgumentException(
                         "Yêu cầu bảo hành của sản phẩm này đang chờ xử lý");
             }
@@ -225,12 +233,24 @@ public class WarrantyDB {
         }
     }
 
-    private static long countPending(EntityManager em, OrderItem item) {
+    /** QĐ04 / Exc 4.1: số yêu cầu đang chờ của khách cho cùng một mã sản phẩm, ở bất kỳ đơn nào. */
+    private static long countPending(EntityManager em, String accountId, String productId) {
+        TypedQuery<Long> q = em.createQuery(
+                "SELECT COUNT(w) FROM WarrantyRequest w WHERE w.accountId = :accountId "
+                        + "AND w.orderItem.productId = :productId AND w.status = :status",
+                Long.class);
+        q.setParameter("accountId", accountId);
+        q.setParameter("productId", productId);
+        q.setParameter("status", WarrantyStatus.PENDING);
+        return q.getSingleResult();
+    }
+
+    private static long countByStatus(EntityManager em, OrderItem item, WarrantyStatus status) {
         TypedQuery<Long> q = em.createQuery(
                 "SELECT COUNT(w) FROM WarrantyRequest w WHERE w.orderItem = :item AND w.status = :status",
                 Long.class);
         q.setParameter("item", item);
-        q.setParameter("status", WarrantyStatus.PENDING);
+        q.setParameter("status", status);
         return q.getSingleResult();
     }
 

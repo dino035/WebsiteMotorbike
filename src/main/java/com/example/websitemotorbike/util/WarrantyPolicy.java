@@ -23,6 +23,7 @@ public class WarrantyPolicy {
     }
 
     public static boolean isWithin(LocalDateTime purchasedAt, Product product, LocalDateTime now) {
-        return !now.isAfter(deadline(purchasedAt, product));
+        // Giao diện chỉ ghi ngày "Bảo hành đến" nên tính trọn ngày hết hạn
+        return !now.toLocalDate().isAfter(deadline(purchasedAt, product).toLocalDate());
     }
 }

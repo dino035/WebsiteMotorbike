@@ -13,7 +13,7 @@ public class Validator {
     private static final Pattern PHONE = Pattern.compile("^0\\d{9,10}$");
 
     public static void requireText(String value, String label) {
-        if (value == null || value.trim().isEmpty()) {
+        if (!TextRules.hasVisibleText(value)) {
             throw new IllegalArgumentException(label + " không được để trống");
         }
     }
