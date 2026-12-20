@@ -35,7 +35,7 @@
 <c:choose>
     <c:when test="${empty lines}">
         <div class="gh-trong">
-            <p>Giỏ hàng của bạn đang trống, hãy thêm sản phẩm trước khi thanh toán</p>
+            <p>Giỏ hàng của bạn đang trống.</p>
             <a class="gh-chinh" style="max-width:260px;margin:0 auto;"
                href="${pageContext.request.contextPath}/products">Xem danh sách sản phẩm</a>
         </div>

@@ -4,7 +4,6 @@ import com.example.websitemotorbike.dao.WarrantyDB;
 import com.example.websitemotorbike.model.OrderItem;
 import com.example.websitemotorbike.model.User;
 import com.example.websitemotorbike.util.Flash;
-import com.example.websitemotorbike.util.TextRules;
 import com.example.websitemotorbike.util.Validator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -13,9 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Locale;
 
 /** Biểu mẫu gửi yêu cầu bảo hành (SRS 3.14). */
 @WebServlet("/warranty/new")
@@ -54,11 +50,11 @@ public class WarrantyNewServlet extends HttpServlet {
         }
 
         try {
-            String description = TextRules.normalizeNewlines(request.getParameter("description"));
+            String description = request.getParameter("description");
             String evidenceUrl = request.getParameter("evidenceUrl");
 
             Validator.requireText(description, "Mô tả lỗi");
-            if (TextRules.length(description.strip()) > MAX_DESCRIPTION) {
+            if (description.trim().length() > MAX_DESCRIPTION) {
                 throw new IllegalArgumentException("Mô tả lỗi quá dài (tối đa " + MAX_DESCRIPTION + " ký tự)");
             }
             String url = evidenceUrl == null ? "" : evidenceUrl.trim();
@@ -66,10 +62,12 @@ public class WarrantyNewServlet extends HttpServlet {
                 if (url.length() > MAX_URL) {
                     throw new IllegalArgumentException("Đường dẫn ảnh/video quá dài (tối đa " + MAX_URL + " ký tự)");
                 }
-                validateEvidenceUrl(url);
+                if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                    throw new IllegalArgumentException("Đường dẫn ảnh/video phải bắt đầu bằng http:// hoặc https://");
+                }
             }
 
-            WarrantyDB.create(user.getAccountId(), item.getOrderItemId(), description.strip(),
+            WarrantyDB.create(user.getAccountId(), item.getOrderItemId(), description.trim(),
                     url.isEmpty() ? null : url);
 
             Flash.message(request, "Đã gửi yêu cầu bảo hành, vui lòng chờ cửa hàng xử lý");
@@ -82,26 +80,6 @@ public class WarrantyNewServlet extends HttpServlet {
             request.setAttribute("error", e.getMessage());
             request.setAttribute("item", item);
             request.getRequestDispatcher(FORM_VIEW).forward(request, response);
-        }
-    }
-
-    /** Giao thức http/https (không phân biệt hoa thường) và phải có tên máy chủ. */
-    private static void validateEvidenceUrl(String url) {
-        String lower = url.toLowerCase(Locale.ROOT);
-        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-            throw new IllegalArgumentException("Đường dẫn ảnh/video phải bắt đầu bằng http:// hoặc https://");
-        }
-        String host = null;
-        try {
-            String authority = new URI(url).getRawAuthority();
-            if (authority != null) {
-                host = authority.substring(authority.lastIndexOf('@') + 1).replaceFirst(":\\d*$", "");
-            }
-        } catch (URISyntaxException e) {
-            host = null;
-        }
-        if (host == null || host.codePoints().noneMatch(Character::isLetterOrDigit)) {
-            throw new IllegalArgumentException("Đường dẫn ảnh/video không hợp lệ (thiếu tên miền hoặc sai định dạng)");
         }
     }
 

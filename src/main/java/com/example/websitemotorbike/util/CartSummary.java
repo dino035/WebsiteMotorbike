@@ -28,7 +28,7 @@ public class CartSummary {
         LocalDateTime cutoff = LocalDateTime.now().minusMinutes(CartDB.HOLD_MINUTES);
 
         for (CartItem item : CartDB.selectItems(accountId)) {
-            Product product = ProductDB.selectFresh(item.getProductId());
+            Product product = ProductDB.selectById(item.getProductId());
 
             if (product == null || product.getStatus() != ProductStatus.AVAILABLE) {
                 CartDB.removeItem(accountId, item.getCartItemId());

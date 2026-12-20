@@ -8,7 +8,6 @@ import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.ProductStatus;
 import com.example.websitemotorbike.model.User;
 import com.example.websitemotorbike.util.Flash;
-import com.example.websitemotorbike.util.InputRules;
 import com.example.websitemotorbike.util.Validator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -21,7 +20,7 @@ import java.io.IOException;
 @WebServlet("/cart/add")
 public class CartAddServlet extends HttpServlet {
 
-    static final int MAX_QUANTITY = InputRules.MAX_QUANTITY;
+    static final int MAX_QUANTITY = 99;
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -33,13 +32,13 @@ public class CartAddServlet extends HttpServlet {
 
         try {
             Validator.requireText(productId, "Mã sản phẩm");
-            boolean missingQuantity = quantityText == null || quantityText.trim().isEmpty();
-            int quantity = missingQuantity ? 1 : Integer.parseInt(quantityText.trim());
+            int quantity = (quantityText == null || quantityText.trim().isEmpty())
+                    ? 1 : Integer.parseInt(quantityText.trim());
             if (quantity < 1 || quantity > MAX_QUANTITY) {
                 throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
             }
 
-            Product product = ProductDB.selectFresh(productId.trim());
+            Product product = ProductDB.selectById(productId.trim());
             if (product == null) {
                 throw new IllegalArgumentException("Sản phẩm không tồn tại");
             }
@@ -49,19 +48,11 @@ public class CartAddServlet extends HttpServlet {
 
             // Phụ tùng: chặn theo số còn bán, cộng cả phần đang nằm sẵn trong giỏ (SRS QĐ02)
             if (!(product instanceof Motorbike)) {
-                // Phụ tùng bắt buộc gửi số lượng; không tự coi là 1 (QĐ02)
-                if (missingQuantity) {
-                    throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
-                }
                 int conLai = StockDB.available(product.getProductId());
                 if (conLai == 0) {
                     throw new IllegalArgumentException("Phụ tùng này đã hết hàng");
                 }
                 int dangCo = CartDB.quantityInCart(user.getAccountId(), product.getProductId());
-                // Trần 99 tính trên tổng sau khi cộng dồn, không chỉ trên lần gửi này
-                if (dangCo + quantity > MAX_QUANTITY) {
-                    throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
-                }
                 if (dangCo + quantity > conLai) {
                     throw new IllegalArgumentException("Phụ tùng này chỉ còn " + conLai + " sản phẩm"
                             + (dangCo > 0 ? ", giỏ của bạn đã có " + dangCo : ""));

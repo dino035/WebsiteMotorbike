@@ -88,12 +88,12 @@
             </label>
 
             <c:if test="${hasSparePart}">
-                <label class="dh-o" data-lapdat>
+                <label class="dh-o">
                     <span>Ngày hẹn lắp đặt (bắt buộc khi chọn lắp đặt tại cửa hàng)</span>
                     <input type="date" name="installDate" min="${minInstallDate}" max="${maxInstallDate}"
                            value="<c:out value='${param.installDate}'/>">
                 </label>
-                <p class="dh-phi" data-lapdat>
+                <p class="dh-phi">
                     Lắp đặt tại cửa hàng có thêm phí công
                     <fmt:formatNumber value="${laborFee}" type="number" groupingUsed="true"/> đ (cộng vào tổng đơn),
                     tối đa ${maxPerDay} lượt mỗi ngày.
@@ -131,22 +131,9 @@
                 </div>
             </c:forEach>
 
-            <c:if test="${hasSparePart}">
-                <div class="gh-hang" data-lapdat>
-                    <span>Phí công lắp đặt</span>
-                    <span><fmt:formatNumber value="${laborFee}" type="number" groupingUsed="true"/></span>
-                </div>
-            </c:if>
-
             <div class="gh-hang is-tong">
                 <span>Tổng cộng</span>
-                <span>
-                    <span data-khong-lapdat><fmt:formatNumber value="${total}" type="number" groupingUsed="true"/></span>
-                    <c:if test="${hasSparePart}">
-                        <span data-lapdat hidden><fmt:formatNumber value="${total + laborFee}" type="number" groupingUsed="true"/></span>
-                    </c:if>
-                    đ
-                </span>
+                <span><fmt:formatNumber value="${total}" type="number" groupingUsed="true"/> đ</span>
             </div>
 
             <label class="dh-tich">
@@ -171,25 +158,6 @@
         document.getElementsByName('receiverPhone')[0].value = option.getAttribute('data-phone');
         document.getElementsByName('shippingAddress')[0].value = option.getAttribute('data-line');
     }
-
-    // Ngày hẹn, phí công và tổng gồm phí chỉ áp dụng khi chọn lắp đặt tại cửa hàng.
-    // Ô ngày hẹn bị tắt khi ẩn để giá trị cũ không chặn hay đi theo đơn giao hàng.
-    function capNhatLapDat() {
-        var chon = document.querySelector('input[name="deliveryMethod"]:checked');
-        var lapDat = chon !== null && chon.value === 'INSTALL';
-        document.querySelectorAll('[data-lapdat]').forEach(function (el) { el.hidden = !lapDat; });
-        document.querySelectorAll('[data-khong-lapdat]').forEach(function (el) {
-            el.hidden = lapDat && document.querySelector('[data-lapdat]') !== null;
-        });
-        var ngayHen = document.querySelector('input[name="installDate"]');
-        if (ngayHen) {
-            ngayHen.disabled = !lapDat;
-        }
-    }
-    document.querySelectorAll('input[name="deliveryMethod"]').forEach(function (radio) {
-        radio.addEventListener('change', capNhatLapDat);
-    });
-    capNhatLapDat();
 </script>
 </body>
 </html>

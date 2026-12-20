@@ -191,7 +191,6 @@
     <c:when test="${canReview}">
         <form method="post" action="${pageContext.request.contextPath}/reviews/add">
             <input type="hidden" name="productId" value="<c:out value='${product.productId}'/>">
-            <input type="hidden" name="reviewerId" value="<c:out value='${sessionScope.currentUser.accountId}'/>">
             <label>Điểm:
                 <select name="rating" required>
                     <option value="5">5 - Rất tốt</option>

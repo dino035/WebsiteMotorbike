@@ -65,36 +65,17 @@
             </div>
         </div>
 
-        <c:if test="${not empty refundIds}">
-            <div class="don-khoi">
-                <h2>Hoàn tiền</h2>
-                <p class="don-bao don-bao-nhac">
-                    <c:choose>
-                        <c:when test="${order.status.name() == 'CANCELLED'}">Đơn hàng đã hủy nhưng cửa hàng đã nhận</c:when>
-                        <c:otherwise>Đơn hàng này bị thu trùng: cửa hàng đã nhận thừa</c:otherwise>
-                    </c:choose>
-                    <strong><fmt:formatNumber value="${refundAmount}" type="number" groupingUsed="true"/> đ</strong>
-                    qua VNPay. Cửa hàng sẽ liên hệ để hoàn tiền; vui lòng giữ mã giao dịch trong lịch sử bên dưới để đối chiếu.
-                </p>
-            </div>
-        </c:if>
-
         <%-- Thanh toán VNPay chưa xong: cho thanh toán (lại) hoặc đổi sang COD (SRS 3.10) --%>
         <c:if test="${not empty payment and payment.method.name() == 'VNPAY' and payment.status.name() != 'PAID' and order.status.name() != 'CANCELLED'}">
             <div class="don-khoi">
                 <h2>Thanh toán VNPay</h2>
                 <c:choose>
                     <c:when test="${payment.status.name() == 'FAILED'}">
-                        <p class="don-bao don-bao-loi">Lần thanh toán gần nhất không thành công.
-                            <c:choose>
-                                <c:when test="${vnpayEnabled}">Bạn có thể thanh toán lại hoặc chuyển sang thanh toán khi nhận hàng.</c:when>
-                                <c:otherwise>Cổng VNPay đang tạm thời không khả dụng nên chưa thể thanh toán lại; bạn có thể chuyển sang thanh toán khi nhận hàng (COD).</c:otherwise>
-                            </c:choose>
-                        </p>
+                        <p class="don-bao don-bao-loi">Lần thanh toán gần nhất không thành công. Bạn có thể thanh toán
+                            lại hoặc chuyển sang thanh toán khi nhận hàng.</p>
                     </c:when>
                     <c:otherwise>
-                        <p class="don-bao don-bao-nhac">Đơn hàng chưa được thanh toán.<c:if test="${not vnpayEnabled}">
-                            Cổng VNPay đang tạm thời không khả dụng; bạn có thể chuyển sang thanh toán khi nhận hàng (COD).</c:if></p>
+                        <p class="don-bao don-bao-nhac">Đơn hàng chưa được thanh toán.</p>
                     </c:otherwise>
                 </c:choose>
 
@@ -116,7 +97,6 @@
         <c:if test="${not empty attempts}">
             <div class="don-khoi">
                 <h2>Lịch sử thanh toán VNPay</h2>
-                <div class="don-cuon">
                 <table class="don-bang">
                     <tr>
                         <th>Thời điểm</th>
@@ -126,15 +106,11 @@
                     <c:forEach var="a" items="${attempts}">
                         <tr>
                             <td><c:out value="${a.createdAtText}"/></td>
-                            <td><span class="tt tt-${a.status.name()}"><c:out value="${a.status.label}"/></span>
-                                <c:if test="${refundIds.contains(a.attemptId)}"><br><strong>${order.status.name() == 'CANCELLED' ? 'Chờ hoàn tiền' : 'Thu trùng, chờ hoàn tiền'}</strong></c:if>
-                                <c:if test="${a.attemptId == appliedAttemptId and not empty refundIds}"><br>Đã trả cho đơn</c:if>
-                            </td>
+                            <td><span class="tt tt-${a.status.name()}"><c:out value="${a.status.label}"/></span></td>
                             <td><c:out value="${a.transactionNo}"/></td>
                         </tr>
                     </c:forEach>
                 </table>
-                </div>
             </div>
         </c:if>
 

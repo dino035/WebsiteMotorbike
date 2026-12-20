@@ -50,10 +50,10 @@ public class ProductDetailServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
         User user = session == null ? null : (User) session.getAttribute("currentUser");
         if (user != null) {
-            long reviewed = ProductReviewDB.countReviews(user.getAccountId(), product.getProductId());
-            long purchases = ProductReviewDB.countPurchases(user.getAccountId(), product.getProductId());
-            request.setAttribute("alreadyReviewed", reviewed > 0 && reviewed >= purchases);
-            request.setAttribute("canReview", reviewed < purchases);
+            boolean reviewed = ProductReviewDB.hasReviewed(user.getAccountId(), product.getProductId());
+            request.setAttribute("alreadyReviewed", reviewed);
+            request.setAttribute("canReview", !reviewed
+                    && ProductReviewDB.hasPurchased(user.getAccountId(), product.getProductId()));
         }
 
         Flash.consume(request);

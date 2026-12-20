@@ -7,12 +7,6 @@ public class InputRules {
 
     public static final int MAX_NAME = 100;
     public static final int MAX_ADDRESS = 500;
-
-    /** Trần số lượng mỗi dòng phụ tùng (SRS QĐ02). */
-    public static final int MAX_QUANTITY = 99;
-
-    /** Câu thông báo của Exception Flow 1.1 (UC-10), dùng chung mọi nơi. */
-    public static final String EMPTY_CART = "Giỏ hàng của bạn đang trống, hãy thêm sản phẩm trước khi thanh toán";
     private static final Pattern PHONE_PATTERN = Pattern.compile("^(0|\\+84)[0-9]{9}$");
 
     /** Họ tên và số điện thoại người nhận: không trống, độ dài và định dạng hợp lệ. */

@@ -16,7 +16,6 @@ import com.example.websitemotorbike.model.PaymentStatus;
 import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.ProductStatus;
 import com.example.websitemotorbike.util.DBUtil;
-import com.example.websitemotorbike.util.InputRules;
 import com.example.websitemotorbike.util.InstallationPolicy;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -57,7 +56,7 @@ public class OrderDB {
             q.setParameter("accountId", accountId);
             List<CartItem> cartItems = q.getResultList();
             if (cartItems.isEmpty()) {
-                throw new IllegalArgumentException(InputRules.EMPTY_CART);
+                throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
             }
 
             LocalDateTime now = LocalDateTime.now();
@@ -91,11 +90,6 @@ public class OrderDB {
                     product.setStatus(ProductStatus.SOLD);
                 } else {
                     hasSparePart = true;
-                    // Kiểm lại trần số lượng: giỏ cũ có thể còn dòng vượt 99
-                    if (item.getQuantity() < 1 || item.getQuantity() > InputRules.MAX_QUANTITY) {
-                        throw new IllegalArgumentException("Phụ tùng \"" + product.getName()
-                                + "\": số lượng phải từ 1 đến " + InputRules.MAX_QUANTITY + ", vui lòng sửa lại giỏ hàng");
-                    }
                     // Kiểm lại trong cùng giao dịch, dưới khóa dòng sản phẩm của lockAndLoad:
                     // hai khách cùng mua món cuối thì người sau bị chặn ở đây
                     int conLai = StockDB.available(em, product.getProductId());
