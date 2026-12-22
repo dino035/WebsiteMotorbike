@@ -8,6 +8,7 @@ import com.example.websitemotorbike.model.Product;
 import com.example.websitemotorbike.model.ProductStatus;
 import com.example.websitemotorbike.model.User;
 import com.example.websitemotorbike.util.Flash;
+import com.example.websitemotorbike.util.InputRules;
 import com.example.websitemotorbike.util.Validator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -20,7 +21,7 @@ import java.io.IOException;
 @WebServlet("/cart/add")
 public class CartAddServlet extends HttpServlet {
 
-    static final int MAX_QUANTITY = 99;
+    static final int MAX_QUANTITY = InputRules.MAX_QUANTITY;
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -53,6 +54,10 @@ public class CartAddServlet extends HttpServlet {
                     throw new IllegalArgumentException("Phụ tùng này đã hết hàng");
                 }
                 int dangCo = CartDB.quantityInCart(user.getAccountId(), product.getProductId());
+                // Trần 99 tính trên tổng sau khi cộng dồn, không chỉ trên lần gửi này
+                if (dangCo + quantity > MAX_QUANTITY) {
+                    throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
+                }
                 if (dangCo + quantity > conLai) {
                     throw new IllegalArgumentException("Phụ tùng này chỉ còn " + conLai + " sản phẩm"
                             + (dangCo > 0 ? ", giỏ của bạn đã có " + dangCo : ""));

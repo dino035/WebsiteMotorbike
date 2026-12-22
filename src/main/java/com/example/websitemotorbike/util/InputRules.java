@@ -7,6 +7,9 @@ public class InputRules {
 
     public static final int MAX_NAME = 100;
     public static final int MAX_ADDRESS = 500;
+
+    /** Trần số lượng mỗi dòng phụ tùng (SRS QĐ02). */
+    public static final int MAX_QUANTITY = 99;
     private static final Pattern PHONE_PATTERN = Pattern.compile("^(0|\\+84)[0-9]{9}$");
 
     /** Họ tên và số điện thoại người nhận: không trống, độ dài và định dạng hợp lệ. */

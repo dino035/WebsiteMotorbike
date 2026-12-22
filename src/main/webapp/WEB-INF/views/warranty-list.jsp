@@ -48,6 +48,9 @@
 
                     <div class="bh-chan">
                         <c:choose>
+                            <c:when test="${o.replaced}">
+                                <span class="tt tt-APPROVED">Đã được thay mới</span>
+                            </c:when>
                             <c:when test="${o.expired}">
                                 <span class="tt tt-REJECTED">Đã hết thời hạn bảo hành</span>
                             </c:when>

@@ -5,6 +5,7 @@ import com.example.websitemotorbike.dao.ProductReviewDB;
 import com.example.websitemotorbike.model.ProductReview;
 import com.example.websitemotorbike.model.User;
 import com.example.websitemotorbike.util.Flash;
+import com.example.websitemotorbike.util.TextRules;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -35,9 +36,16 @@ public class ProductReviewAddServlet extends HttpServlet {
         productId = productId.trim();
 
         String ratingText = request.getParameter("rating");
-        String comment = request.getParameter("comment");
+        String comment = TextRules.normalizeNewlines(request.getParameter("comment"));
+        String formOwner = request.getParameter("reviewerId");
 
         try {
+            // Biểu mẫu mở bằng tài khoản khác (đã đổi đăng nhập ở tab khác): không đăng hộ
+            if (formOwner != null && !formOwner.equals(accountId)) {
+                throw new IllegalArgumentException("Tài khoản đăng nhập đã thay đổi so với lúc mở biểu mẫu. "
+                        + "Đánh giá chưa được gửi, vui lòng kiểm tra lại rồi gửi lại");
+            }
+
             if (ProductDB.selectById(productId) == null) {
                 throw new IllegalArgumentException("Sản phẩm không tồn tại");
             }
@@ -45,11 +53,12 @@ public class ProductReviewAddServlet extends HttpServlet {
             if (rating < 1 || rating > 5) {
                 throw new IllegalArgumentException("Điểm đánh giá phải từ 1 đến 5");
             }
-            if (comment == null || comment.trim().isEmpty()) {
+            if (!TextRules.hasVisibleText(comment)) {
                 throw new IllegalArgumentException("Vui lòng nhập nội dung đánh giá");
             }
-            comment = comment.trim();
-            if (comment.length() > MAX_COMMENT_LENGTH) {
+            comment = comment.strip();
+            // Đếm theo điểm mã Unicode, sau khi đã đổi \r\n thành \n
+            if (TextRules.length(comment) > MAX_COMMENT_LENGTH) {
                 throw new IllegalArgumentException("Nội dung đánh giá tối đa " + MAX_COMMENT_LENGTH + " ký tự");
             }
             if (!ProductReviewDB.hasPurchased(accountId, productId)) {

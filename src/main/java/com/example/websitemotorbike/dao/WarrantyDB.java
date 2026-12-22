@@ -95,7 +95,11 @@ public class WarrantyDB {
             if (!WarrantyPolicy.isWithin(item.getOrder().getCreatedAt(), product, LocalDateTime.now())) {
                 throw new IllegalArgumentException("Sản phẩm này đã hết thời hạn bảo hành");
             }
-            if (countPending(em, item) > 0) {
+            if (countByStatus(em, item, WarrantyStatus.APPROVED) > 0) {
+                throw new IllegalArgumentException(
+                        "Sản phẩm này đã được bảo hành thay mới, không thể gửi thêm yêu cầu");
+            }
+            if (countByStatus(em, item, WarrantyStatus.PENDING) > 0) {
                 throw new IllegalArgumentException(
                         "Yêu cầu bảo hành của sản phẩm này đang chờ xử lý");
             }
@@ -225,12 +229,12 @@ public class WarrantyDB {
         }
     }
 
-    private static long countPending(EntityManager em, OrderItem item) {
+    private static long countByStatus(EntityManager em, OrderItem item, WarrantyStatus status) {
         TypedQuery<Long> q = em.createQuery(
                 "SELECT COUNT(w) FROM WarrantyRequest w WHERE w.orderItem = :item AND w.status = :status",
                 Long.class);
         q.setParameter("item", item);
-        q.setParameter("status", WarrantyStatus.PENDING);
+        q.setParameter("status", status);
         return q.getSingleResult();
     }
 

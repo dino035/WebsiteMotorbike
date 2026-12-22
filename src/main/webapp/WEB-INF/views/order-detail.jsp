@@ -71,8 +71,12 @@
                 <h2>Thanh toán VNPay</h2>
                 <c:choose>
                     <c:when test="${payment.status.name() == 'FAILED'}">
-                        <p class="don-bao don-bao-loi">Lần thanh toán gần nhất không thành công. Bạn có thể thanh toán
-                            lại hoặc chuyển sang thanh toán khi nhận hàng.</p>
+                        <p class="don-bao don-bao-loi">Lần thanh toán gần nhất không thành công.
+                            <c:choose>
+                                <c:when test="${vnpayEnabled}">Bạn có thể thanh toán lại hoặc chuyển sang thanh toán khi nhận hàng.</c:when>
+                                <c:otherwise>Cổng VNPay đang tạm thời không khả dụng nên chưa thể thanh toán lại; bạn có thể chuyển sang thanh toán khi nhận hàng (COD).</c:otherwise>
+                            </c:choose>
+                        </p>
                     </c:when>
                     <c:otherwise>
                         <p class="don-bao don-bao-nhac">Đơn hàng chưa được thanh toán.</p>
@@ -97,6 +101,7 @@
         <c:if test="${not empty attempts}">
             <div class="don-khoi">
                 <h2>Lịch sử thanh toán VNPay</h2>
+                <div class="don-cuon">
                 <table class="don-bang">
                     <tr>
                         <th>Thời điểm</th>
@@ -111,6 +116,7 @@
                         </tr>
                     </c:forEach>
                 </table>
+                </div>
             </div>
         </c:if>
 

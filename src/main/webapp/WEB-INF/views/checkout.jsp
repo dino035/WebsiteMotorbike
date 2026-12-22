@@ -158,6 +158,20 @@
         document.getElementsByName('receiverPhone')[0].value = option.getAttribute('data-phone');
         document.getElementsByName('shippingAddress')[0].value = option.getAttribute('data-line');
     }
+
+    // Ngày hẹn chỉ áp dụng khi chọn lắp đặt tại cửa hàng; ô bị tắt thì giá trị cũ
+    // không bị trình duyệt kiểm tra và không đi theo đơn giao hàng hay nhận tại cửa hàng.
+    function capNhatNgayHen() {
+        var chon = document.querySelector('input[name="deliveryMethod"]:checked');
+        var ngayHen = document.querySelector('input[name="installDate"]');
+        if (ngayHen) {
+            ngayHen.disabled = chon === null || chon.value !== 'INSTALL';
+        }
+    }
+    document.querySelectorAll('input[name="deliveryMethod"]').forEach(function (radio) {
+        radio.addEventListener('change', capNhatNgayHen);
+    });
+    capNhatNgayHen();
 </script>
 </body>
 </html>
