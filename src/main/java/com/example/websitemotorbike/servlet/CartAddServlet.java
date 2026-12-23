@@ -33,8 +33,8 @@ public class CartAddServlet extends HttpServlet {
 
         try {
             Validator.requireText(productId, "Mã sản phẩm");
-            int quantity = (quantityText == null || quantityText.trim().isEmpty())
-                    ? 1 : Integer.parseInt(quantityText.trim());
+            boolean missingQuantity = quantityText == null || quantityText.trim().isEmpty();
+            int quantity = missingQuantity ? 1 : Integer.parseInt(quantityText.trim());
             if (quantity < 1 || quantity > MAX_QUANTITY) {
                 throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
             }
@@ -49,6 +49,10 @@ public class CartAddServlet extends HttpServlet {
 
             // Phụ tùng: chặn theo số còn bán, cộng cả phần đang nằm sẵn trong giỏ (SRS QĐ02)
             if (!(product instanceof Motorbike)) {
+                // Phụ tùng bắt buộc gửi số lượng; không tự coi là 1 (QĐ02)
+                if (missingQuantity) {
+                    throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
+                }
                 int conLai = StockDB.available(product.getProductId());
                 if (conLai == 0) {
                     throw new IllegalArgumentException("Phụ tùng này đã hết hàng");

@@ -151,6 +151,7 @@
                                     <form method="post" action="${pageContext.request.contextPath}/cart/add">
                                         <input type="hidden" name="productId"
                                                value="<c:out value='${product.productId}'/>">
+                                        <input type="hidden" name="quantity" value="1">
                                         <button type="submit" class="sp-them">
                                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>
                                             Thêm

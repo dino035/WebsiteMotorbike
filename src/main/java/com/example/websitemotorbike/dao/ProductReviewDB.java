@@ -57,7 +57,8 @@ public class ProductReviewDB {
         }
     }
 
-    public static boolean hasReviewed(String accountId, String productId) {
+    /** Số đánh giá tài khoản này đã gửi cho sản phẩm. */
+    public static long countReviews(String accountId, String productId) {
         EntityManager em = DBUtil.getEmFactory().createEntityManager();
         try {
             TypedQuery<Long> q = em.createQuery(
@@ -66,25 +67,25 @@ public class ProductReviewDB {
                     Long.class);
             q.setParameter("accountId", accountId);
             q.setParameter("productId", productId);
-            return q.getSingleResult() > 0;
+            return q.getSingleResult();
         } finally {
             em.close();
         }
     }
 
-    /** Verified Purchase: có đơn COMPLETED của tài khoản này chứa sản phẩm này. */
-    public static boolean hasPurchased(String accountId, String productId) {
+    /** Verified Purchase: số đơn COMPLETED của tài khoản này có chứa sản phẩm. Mỗi lần mua được đánh giá một lần. */
+    public static long countPurchases(String accountId, String productId) {
         EntityManager em = DBUtil.getEmFactory().createEntityManager();
         try {
             TypedQuery<Long> q = em.createQuery(
-                    "SELECT COUNT(i) FROM OrderItem i "
+                    "SELECT COUNT(DISTINCT i.order.orderId) FROM OrderItem i "
                             + "WHERE i.order.accountId = :accountId AND i.productId = :productId "
                             + "AND i.order.status = :status",
                     Long.class);
             q.setParameter("accountId", accountId);
             q.setParameter("productId", productId);
             q.setParameter("status", OrderStatus.COMPLETED);
-            return q.getSingleResult() > 0;
+            return q.getSingleResult();
         } finally {
             em.close();
         }

@@ -38,11 +38,11 @@ public class WarrantyListServlet extends HttpServlet {
         String accountId = user.getAccountId();
 
         List<WarrantyRequest> requests = WarrantyDB.selectByAccountId(accountId);
-        Set<String> pendingItemIds = new HashSet<>();
+        Set<String> pendingProductIds = new HashSet<>();
         Set<String> replacedItemIds = new HashSet<>();
         for (WarrantyRequest w : requests) {
             if (w.getStatus() == WarrantyStatus.PENDING) {
-                pendingItemIds.add(w.getOrderItem().getOrderItemId());
+                pendingProductIds.add(w.getOrderItem().getProductId());
             } else if (w.getStatus() == WarrantyStatus.APPROVED) {
                 replacedItemIds.add(w.getOrderItem().getOrderItemId());
             }
@@ -57,7 +57,8 @@ public class WarrantyListServlet extends HttpServlet {
             options.add(new WarrantyOption(
                     item.getOrderItemId(), item.getProductName(), item.getOrder().getShortCode(),
                     purchasedAt.format(DATE), deadline.format(DATE),
-                    !WarrantyPolicy.isWithin(purchasedAt, product, now), pendingItemIds.contains(item.getOrderItemId()),
+                    !WarrantyPolicy.isWithin(purchasedAt, product, now),
+                    pendingProductIds.contains(item.getProductId()),
                     replacedItemIds.contains(item.getOrderItemId())));
         }
 

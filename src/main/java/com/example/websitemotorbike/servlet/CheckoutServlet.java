@@ -83,7 +83,8 @@ public class CheckoutServlet extends HttpServlet {
 
             String address = deliveryMethod == DeliveryMethod.DELIVERY ? shippingAddress.trim() : null;
             Order order = OrderDB.placeOrder(user.getAccountId(), deliveryMethod,
-                    receiverName.trim(), receiverPhone.trim(), address, paymentMethod, true, installDate);
+                    receiverName.trim(), receiverPhone.trim(), address, paymentMethod,
+                    request.getParameter("acceptPolicy") != null, installDate);
 
             // Tùy chọn: lưu địa chỉ giao hàng vào sổ địa chỉ (bỏ qua nếu đã có hoặc sổ đã đầy; không ảnh hưởng đơn)
             if (deliveryMethod == DeliveryMethod.DELIVERY && request.getParameter("saveAddress") != null) {

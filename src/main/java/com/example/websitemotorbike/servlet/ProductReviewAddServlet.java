@@ -56,15 +56,16 @@ public class ProductReviewAddServlet extends HttpServlet {
             if (!TextRules.hasVisibleText(comment)) {
                 throw new IllegalArgumentException("Vui lòng nhập nội dung đánh giá");
             }
-            comment = comment.strip();
-            // Đếm theo điểm mã Unicode, sau khi đã đổi \r\n thành \n
+            // Kiểm độ dài trước khi cắt khoảng trắng, đếm theo ký tự Unicode
             if (TextRules.length(comment) > MAX_COMMENT_LENGTH) {
                 throw new IllegalArgumentException("Nội dung đánh giá tối đa " + MAX_COMMENT_LENGTH + " ký tự");
             }
-            if (!ProductReviewDB.hasPurchased(accountId, productId)) {
+            comment = comment.strip();
+            long purchases = ProductReviewDB.countPurchases(accountId, productId);
+            if (purchases == 0) {
                 throw new IllegalArgumentException("Bạn chỉ có thể đánh giá sản phẩm đã mua");
             }
-            if (ProductReviewDB.hasReviewed(accountId, productId)) {
+            if (ProductReviewDB.countReviews(accountId, productId) >= purchases) {
                 throw new IllegalArgumentException("Bạn đã đánh giá sản phẩm này rồi");
             }
 
