@@ -15,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Locale;
 
 /** Biểu mẫu gửi yêu cầu bảo hành (SRS 3.14). */
 @WebServlet("/warranty/new")
@@ -84,9 +85,10 @@ public class WarrantyNewServlet extends HttpServlet {
         }
     }
 
-    /** Giao thức http/https và phải có tên máy chủ. */
+    /** Giao thức http/https (không phân biệt hoa thường) và phải có tên máy chủ. */
     private static void validateEvidenceUrl(String url) {
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
             throw new IllegalArgumentException("Đường dẫn ảnh/video phải bắt đầu bằng http:// hoặc https://");
         }
         String host = null;

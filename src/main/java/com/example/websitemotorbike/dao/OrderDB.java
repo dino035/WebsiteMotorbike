@@ -57,7 +57,7 @@ public class OrderDB {
             q.setParameter("accountId", accountId);
             List<CartItem> cartItems = q.getResultList();
             if (cartItems.isEmpty()) {
-                throw new IllegalArgumentException("Giỏ hàng của bạn đang trống");
+                throw new IllegalArgumentException(InputRules.EMPTY_CART);
             }
 
             LocalDateTime now = LocalDateTime.now();

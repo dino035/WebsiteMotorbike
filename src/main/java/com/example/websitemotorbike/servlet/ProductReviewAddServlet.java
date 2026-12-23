@@ -77,7 +77,7 @@ public class ProductReviewAddServlet extends HttpServlet {
 
             Flash.message(request, "Cảm ơn bạn đã đánh giá sản phẩm");
         } catch (NumberFormatException e) {
-            Flash.error(request, "Điểm đánh giá phải là số từ 1 đến 5");
+            Flash.error(request, "Điểm đánh giá phải từ 1 đến 5");
         } catch (IllegalArgumentException e) {
             Flash.error(request, e.getMessage());
         } catch (IllegalStateException e) {

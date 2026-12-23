@@ -39,7 +39,7 @@ public class CheckoutServlet extends HttpServlet {
         CartSummary summary = CartSummary.load(user.getAccountId());
 
         if (summary.getLines().isEmpty()) {
-            Flash.error(request, "Giỏ hàng của bạn đang trống, hãy thêm sản phẩm trước khi thanh toán");
+            Flash.error(request, InputRules.EMPTY_CART);
             response.sendRedirect(request.getContextPath() + "/cart");
             return;
         }

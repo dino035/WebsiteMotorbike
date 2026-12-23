@@ -83,7 +83,7 @@
                 <div class="don-the" style="cursor:default;">
 
                     <div class="don-the-dau">
-                        <span class="don-ma">#<c:out value="${w.shortCode}"/></span>
+                        <a class="don-ma" href="${pageContext.request.contextPath}/warranty/detail?id=<c:out value='${w.warrantyId}'/>">#<c:out value="${w.shortCode}"/></a>
                         <span class="tt tt-${w.status.name()}"><c:out value="${w.status.label}"/></span>
                     </div>
 
@@ -99,6 +99,7 @@
                     </div>
 
                     <div class="bh-loi"><c:out value="${w.description}"/></div>
+                    <p style="margin:10px 0 0;"><a href="${pageContext.request.contextPath}/warranty/detail?id=<c:out value='${w.warrantyId}'/>">Xem chi tiết</a></p>
 
                     <c:if test="${not empty w.adminNote}">
                         <div class="bh-dap" style="margin-top:10px;">

@@ -193,6 +193,7 @@
 /* Tên dài không khoảng trắng phải tự ngắt, số tiền luôn nằm trong khung */
 .gh-hang > span:first-child, .gh-ten { min-width: 0; overflow-wrap: anywhere; }
 .gh-hang > span:last-child { white-space: nowrap; }
+.gh-hang[hidden], .dh-o[hidden], .dh-phi[hidden] { display: none; }
 .don-nut form, .don-nut input[type="submit"] { max-width: 100%; white-space: normal; }
 
 .gh-ds { display: flex; flex-direction: column; gap: 12px; }

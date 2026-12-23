@@ -57,7 +57,7 @@ public class WarrantyListServlet extends HttpServlet {
             options.add(new WarrantyOption(
                     item.getOrderItemId(), item.getProductName(), item.getOrder().getShortCode(),
                     purchasedAt.format(DATE), deadline.format(DATE),
-                    now.isAfter(deadline), pendingItemIds.contains(item.getOrderItemId()),
+                    !WarrantyPolicy.isWithin(purchasedAt, product, now), pendingItemIds.contains(item.getOrderItemId()),
                     replacedItemIds.contains(item.getOrderItemId())));
         }
 

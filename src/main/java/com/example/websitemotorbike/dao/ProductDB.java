@@ -68,6 +68,21 @@ public class ProductDB {
         }
     }
 
+    /** Đọc lại từ CSDL, không dùng bản trong bộ đệm chung, để trạng thái vừa đổi được thấy ngay. */
+    public static Product selectFresh(String id){
+        EntityManager em = DBUtil.getEmFactory().createEntityManager();
+        try{
+            Product product = em.find(Product.class, id);
+            if (product != null) {
+                em.refresh(product);
+            }
+            return product;
+        }
+        finally {
+            em.close();
+        }
+    }
+
     public static List<Product> search(String keyword, String type, ProductStatus status,
                                        BigDecimal minPrice, BigDecimal maxPrice) {
         EntityManager em = DBUtil.getEmFactory().createEntityManager();

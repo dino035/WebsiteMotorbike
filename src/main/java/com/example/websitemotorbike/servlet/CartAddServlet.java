@@ -39,7 +39,7 @@ public class CartAddServlet extends HttpServlet {
                 throw new IllegalArgumentException("Số lượng phải từ 1 đến " + MAX_QUANTITY);
             }
 
-            Product product = ProductDB.selectById(productId.trim());
+            Product product = ProductDB.selectFresh(productId.trim());
             if (product == null) {
                 throw new IllegalArgumentException("Sản phẩm không tồn tại");
             }
