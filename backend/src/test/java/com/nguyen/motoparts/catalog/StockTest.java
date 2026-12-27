@@ -57,7 +57,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
                 "app.jwt.secret=test-secret-test-secret-test-secret-0123456789",
                 "app.admin.email=admin-test@example.com",
                 "app.admin.password=AdminPass123",
-                "app.cart.hold-minutes=30"
+                "app.cart.hold-minutes=30",
+                "app.vnpay.tmn-code=TESTTMN",
+                "app.vnpay.hash-secret=test-vnpay-secret-0123456789",
+                "app.vnpay.return-url=http://localhost:3000/payment/vnpay-return"
         })
 @AutoConfigureMockMvc
 class StockTest {
