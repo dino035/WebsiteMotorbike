@@ -4,6 +4,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Website Mua Bán Xe Máy &amp; Phụ Tùng</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/style.css">
     <style>

@@ -34,6 +34,7 @@ body > *:not(nav):not(script) {
 
 h1 {
     display: table;
+    overflow-wrap: anywhere;
     font-size: 2.4em;
     font-weight: 700;
     text-transform: uppercase;
