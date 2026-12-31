@@ -1,6 +1,7 @@
 package com.example.websitemotorbike.servlet;
 
 import com.example.websitemotorbike.dao.AddressDB;
+import com.example.websitemotorbike.dao.CartDB;
 import com.example.websitemotorbike.dao.OnlinePaymentDB;
 import com.example.websitemotorbike.dao.OrderDB;
 import com.example.websitemotorbike.model.Address;
@@ -38,6 +39,11 @@ public class CheckoutServlet extends HttpServlet {
         User user = (User) request.getSession().getAttribute("currentUser");
         CartSummary summary = CartSummary.load(user.getAccountId());
 
+        // Còn dòng không mua được: về trang giỏ để khách thấy và tự xóa
+        if (!summary.getUnavailable().isEmpty()) {
+            response.sendRedirect(request.getContextPath() + "/cart");
+            return;
+        }
         if (summary.getLines().isEmpty()) {
             Flash.error(request, InputRules.EMPTY_CART);
             response.sendRedirect(request.getContextPath() + "/cart");
@@ -52,12 +58,19 @@ public class CheckoutServlet extends HttpServlet {
 
         User user = (User) request.getSession().getAttribute("currentUser");
 
+        // Giỏ rỗng thì báo giỏ rỗng (Exception Flow 1.1), chưa cần xét tới biểu mẫu
+        if (CartDB.selectItems(user.getAccountId()).isEmpty()) {
+            Flash.error(request, InputRules.EMPTY_CART);
+            response.sendRedirect(request.getContextPath() + "/cart");
+            return;
+        }
+
         try {
             String receiverName = request.getParameter("receiverName");
             String receiverPhone = request.getParameter("receiverPhone");
             String shippingAddress = request.getParameter("shippingAddress");
 
-            InputRules.validateReceiver(receiverName, receiverPhone);
+            String phone = InputRules.validateReceiver(receiverName, receiverPhone);
 
             DeliveryMethod deliveryMethod = parseDeliveryMethod(request.getParameter("deliveryMethod"));
             if (deliveryMethod == DeliveryMethod.DELIVERY) {
@@ -83,13 +96,13 @@ public class CheckoutServlet extends HttpServlet {
 
             String address = deliveryMethod == DeliveryMethod.DELIVERY ? shippingAddress.trim() : null;
             Order order = OrderDB.placeOrder(user.getAccountId(), deliveryMethod,
-                    receiverName.trim(), receiverPhone.trim(), address, paymentMethod,
+                    receiverName.trim(), phone, address, paymentMethod,
                     request.getParameter("acceptPolicy") != null, installDate);
 
             // Tùy chọn: lưu địa chỉ giao hàng vào sổ địa chỉ (bỏ qua nếu đã có hoặc sổ đã đầy; không ảnh hưởng đơn)
             if (deliveryMethod == DeliveryMethod.DELIVERY && request.getParameter("saveAddress") != null) {
                 try {
-                    AddressDB.createIfAbsent(user.getAccountId(), receiverName.trim(), receiverPhone.trim(), address);
+                    AddressDB.createIfAbsent(user.getAccountId(), receiverName.trim(), phone, address);
                 } catch (IllegalArgumentException | IllegalStateException e) {
                     // đơn đã đặt thành công, việc lưu địa chỉ chỉ là phụ
                 }
@@ -124,7 +137,7 @@ public class CheckoutServlet extends HttpServlet {
                           CartSummary summary, User user) throws ServletException, IOException {
         request.setAttribute("lines", summary.getLines());
         request.setAttribute("total", summary.getTotal());
-        request.setAttribute("notices", summary.getNotices());
+        request.setAttribute("unavailable", summary.getUnavailable());
         request.setAttribute("defaultPhone", user.getPhone());
         // Sổ địa chỉ: danh sách để chọn, và địa chỉ mặc định (đứng đầu danh sách) để điền sẵn
         List<Address> addresses = AddressDB.selectByAccountId(user.getAccountId());

@@ -28,18 +28,26 @@
 <c:if test="${not empty flashError}">
     <p class="msg-error"><c:out value="${flashError}"/></p>
 </c:if>
-<c:forEach var="notice" items="${notices}">
-    <p class="msg-notice"><c:out value="${notice}"/></p>
+<c:forEach var="item" items="${unavailable}">
+    <div class="msg-notice">
+        <form class="gh-xoa" action="${pageContext.request.contextPath}/cart/remove" method="post">
+            <span><c:out value="${item.message}"/></span>
+            <input type="hidden" name="cartItemId" value="<c:out value='${item.cartItemId}'/>">
+            <button type="submit" class="gh-nho is-xoa">Xóa</button>
+        </form>
+    </div>
 </c:forEach>
 
 <c:choose>
-    <c:when test="${empty lines}">
+    <c:when test="${empty lines and empty unavailable}">
         <div class="gh-trong">
             <p>Giỏ hàng của bạn đang trống, hãy thêm sản phẩm trước khi thanh toán</p>
             <a class="gh-chinh" style="max-width:260px;margin:0 auto;"
                href="${pageContext.request.contextPath}/products">Xem danh sách sản phẩm</a>
         </div>
     </c:when>
+
+    <c:when test="${empty lines}"></c:when>
 
     <c:otherwise>
         <c:set var="coXe" value="false"/>
@@ -101,7 +109,14 @@
                     <span><fmt:formatNumber value="${total}" type="number" groupingUsed="true"/> đ</span>
                 </div>
 
-                <a class="gh-chinh" href="${pageContext.request.contextPath}/checkout">Tiến hành đặt hàng</a>
+                <c:choose>
+                    <c:when test="${empty unavailable}">
+                        <a class="gh-chinh" href="${pageContext.request.contextPath}/checkout">Tiến hành đặt hàng</a>
+                    </c:when>
+                    <c:otherwise>
+                        <p class="gh-giu">Hãy xóa sản phẩm không còn khả dụng để đặt hàng.</p>
+                    </c:otherwise>
+                </c:choose>
 
                 <c:if test="${coXe}">
                     <p class="gh-giu">Xe trong giỏ được tạm giữ cho bạn <c:out value="${holdMinutes}"/> phút.</p>

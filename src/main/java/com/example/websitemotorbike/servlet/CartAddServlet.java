@@ -22,6 +22,7 @@ import java.io.IOException;
 public class CartAddServlet extends HttpServlet {
 
     static final int MAX_QUANTITY = InputRules.MAX_QUANTITY;
+    static final String ONE_PER_BIKE = "Mỗi chiếc xe chỉ mua được 1 chiếc";
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -45,6 +46,11 @@ public class CartAddServlet extends HttpServlet {
             }
             if (product.getStatus() != ProductStatus.AVAILABLE) {
                 throw new IllegalArgumentException("Sản phẩm này đã hết hàng");
+            }
+
+            // Xe là hàng độc nhất: từ chối như /cart/update, không tự cắt số lượng về 1
+            if (product instanceof Motorbike && quantity > 1) {
+                throw new IllegalArgumentException(ONE_PER_BIKE);
             }
 
             // Phụ tùng: chặn theo số còn bán, cộng cả phần đang nằm sẵn trong giỏ (SRS QĐ02)

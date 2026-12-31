@@ -30,16 +30,16 @@ public class AddressSaveServlet extends HttpServlet {
             String phone = request.getParameter("receiverPhone");
             String line = request.getParameter("addressLine");
 
-            InputRules.validateReceiver(name, phone);
+            String cleanPhone = InputRules.validateReceiver(name, phone);
             InputRules.validateAddress(line);
             boolean makeDefault = request.getParameter("makeDefault") != null;
 
             if (editing) {
-                AddressDB.update(user.getAccountId(), addressId.trim(), name.trim(), phone.trim(),
+                AddressDB.update(user.getAccountId(), addressId.trim(), name.trim(), cleanPhone,
                         line.trim(), makeDefault);
                 Flash.message(request, "Đã cập nhật địa chỉ");
             } else {
-                AddressDB.create(user.getAccountId(), name.trim(), phone.trim(), line.trim(), makeDefault);
+                AddressDB.create(user.getAccountId(), name.trim(), cleanPhone, line.trim(), makeDefault);
                 Flash.message(request, "Đã thêm địa chỉ mới");
             }
             response.sendRedirect(request.getContextPath() + "/addresses");

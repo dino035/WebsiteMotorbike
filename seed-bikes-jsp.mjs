@@ -262,7 +262,8 @@ async function goi(duongDan, tuyChon = {}) {
     const res = await fetch(BASE + duongDan, {
         ...tuyChon,
         redirect: 'manual',
-        headers: { ...(tuyChon.headers || {}), ...(cookie ? { cookie } : {}) },
+        // website chỉ nhận POST có Origin của chính nó (SameOriginFilter)
+        headers: { origin: new URL(BASE).origin, ...(tuyChon.headers || {}), ...(cookie ? { cookie } : {}) },
     })
     nhoCookie(res)
     return res

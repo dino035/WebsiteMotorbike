@@ -45,7 +45,7 @@ public class CartUpdateServlet extends HttpServlet {
                 throw new IllegalArgumentException("Sản phẩm này không còn tồn tại, vui lòng xóa khỏi giỏ hàng");
             }
             if (product instanceof Motorbike) {
-                throw new IllegalArgumentException("Mỗi chiếc xe chỉ mua được 1 chiếc");
+                throw new IllegalArgumentException(CartAddServlet.ONE_PER_BIKE);
             }
 
             int conLai = StockDB.available(product.getProductId());

@@ -24,8 +24,8 @@
 <c:if test="${not empty error}">
     <p class="msg-error"><c:out value="${error}"/></p>
 </c:if>
-<c:forEach var="notice" items="${notices}">
-    <p class="msg-notice"><c:out value="${notice}"/></p>
+<c:forEach var="item" items="${unavailable}">
+    <p class="msg-notice"><c:out value="${item.message}"/></p>
 </c:forEach>
 
 <form class="dh-form" action="${pageContext.request.contextPath}/checkout" method="post">

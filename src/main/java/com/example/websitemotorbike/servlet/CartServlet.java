@@ -25,7 +25,7 @@ public class CartServlet extends HttpServlet {
         Flash.consume(request);
         request.setAttribute("lines", summary.getLines());
         request.setAttribute("total", summary.getTotal());
-        request.setAttribute("notices", summary.getNotices());
+        request.setAttribute("unavailable", summary.getUnavailable());
         request.setAttribute("holdMinutes", CartDB.HOLD_MINUTES);
         request.getRequestDispatcher("/WEB-INF/views/cart.jsp").forward(request, response);
     }
